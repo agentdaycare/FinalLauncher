@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "dock-menu",
+  "description": "Okno menu kontekstowego docka: nasłuch eventu fl:dock-menu i podstawowe API core.",
+  "windows": ["dock-menu"],
+  "permissions": ["core:default"]
+}

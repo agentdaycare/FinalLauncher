@@ -1,0 +1,440 @@
+@import "tailwindcss";
+@source ".";
+@source "../index.html";
+@source not "../docs";
+@source not "../_archiwum";
+@source not "../backups";
+
+/*
+  Design tokens — docs/MOCKUP_GEMINI_SPEC.md §5 (+ §10 dock tokens).
+  Utilities: bg-app, bg-panel, bg-panel-deep, bg-control,
+  border-line, border-line-strong, text-ink, text-muted,
+  bg-accent, text-accent, border-accent, bg-danger.
+  2026-12-14: wartości wariantu v2 stały się jedynymi — klasyczny blok
+  (`#111214` / `#1a1b1f` / `#272a32` …) usunięty razem z wariantem `classic`.
+*/
+@theme {
+  --color-app: #0b0c0e;
+  --color-panel: #13151a;
+  --color-panel-deep: #101216;
+  --color-control: #1c1f26;
+  --color-line: #454a57;
+  --color-line-strong: #636979;
+  --color-line-edge: rgb(255 255 255 / 0.12);
+  /* Hairline powierzchni: krawędź sekcji/pasa narzędzi zamiast dekoracyjnego
+     `line` — alpha 0.08 (≤ 0.10), więc sekcje odcina odcień tła, nie obwódka.
+     `border-edge`. */
+  --color-edge: rgb(255 255 255 / 0.08);
+  /* Hairline drugiego poziomu: karty hero i panel siatki odcinają się odcieniem,
+     nie ramką — alpha 0.06. `border-edge-soft`. */
+  --color-edge-soft: rgb(255 255 255 / 0.06);
+  /* Tło okna głównego: chłodny grafit z góry w czerń na dole; pełna definicja
+     gradientu w `.app-surface` (niżej). */
+  --color-app-top: #0e1014;
+  --color-app-mid: #0b0c0e;
+  --color-app-bottom: #090a0c;
+  --color-ink: #e6e6e6;
+  --color-muted: #9a9ca3;
+  --color-accent: #f5c518;
+  --color-danger: #ff5c61;
+  --color-success: #22c55e;
+  /* Serduszko ulubionych na kaflu — wyraźna czerwień (red-500), nie `danger`. */
+  --color-favorite: #ef4444;
+  --font-ui: "Segoe UI", Inter, system-ui, sans-serif;
+  --text-status: 11px;
+  --text-hint: 12px;
+  --text-value: 13px;
+  --text-title: 18px;
+
+  /* Skala promieni superelipsy. `xs/sm/md/xl` trzymają skalę 6/10/12/20 px;
+     `2xs` (4 px) to promień **wewnętrzny** dla elementu wciętego o `g < R_zewn`
+     (koncentryczność: R_wewn = R_zewn − g), a `lg` 14 px — modal nie jest
+     „balonowy". */
+  --radius-v2-sq-2xs: 4px;
+  --radius-v2-sq-xs: 6px;
+  --radius-v2-sq-sm: 10px;
+  --radius-v2-sq-md: 12px;
+  --radius-v2-sq-lg: 14px;
+  --radius-v2-sq-xl: 20px;
+}
+
+/* Poświaty gradientu tła (2026-12-12): triplety RGB bez `rgb()`, konsumowane
+   przez `rgb(var(--v2-glow-N) / alfa)` w regułach `.app-surface` niżej.
+   Należą do palety (`[data-palette]`), nie do intensywności tła — `data-backdrop`
+   zmienia **tylko alfy**, a `custom` nadpisuje je inline na `<html>`.
+   Wartości bazowe (`graphite`) = chłodny błękit, lekko fioletowy, głęboki. */
+:root {
+  --v2-glow-1: 100 112 136;
+  --v2-glow-2: 120 96 140;
+  --v2-glow-3: 70 82 104;
+  /* Baza (brak atrybutu `data-backdrop`) = `light`. */
+  --v2-glow-a1: 0.08;
+  --v2-glow-a2: 0.05;
+  --v2-glow-a3: 0.03;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  /* dock window is transparent — the capsule paints itself */
+  background: transparent;
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+#root {
+  height: 100%;
+}
+
+/* Tło okna głównego — kolor i intensywność rozdzielone (2026-12-12).
+   **Kolor** poświat pochodzi wyłącznie z palety (`--v2-glow-1..3`, nadpisywane
+   przez `[data-palette]`), a `data-backdrop` ustawia **tylko alfy**
+   (`light`/`medium`/`strong`, baza = `light`). Geometria zależy od wzoru
+   (`data-backdrop-pattern`: `glow`/`ribbon`/`nebula`, domyślnie `glow`) — im
+   wyższy poziom intensywności, tym mocniej widoczna różnica kolorów palety.
+   Reguła bazowa = wzór `glow`: trzy radialne poświaty + gradient 180° z góry
+   w dół. Alfy są bezpieczne dla tekstu, bo karty są nieprzezroczyste — gradient
+   żyje tylko w tle okna. Zero `backdrop-filter`. Stare wartości configu
+   (`subtle`/`moody`/`ocean`/`aurora`/`ember`) migruje `normalizeBackdrop`
+   w `settings.ts`. */
+.app-surface {
+  background-color: var(--color-app);
+  background-image:
+    radial-gradient(120% 70% at 50% -10%, rgb(var(--v2-glow-1) / var(--v2-glow-a1)), transparent 68%),
+    radial-gradient(90% 55% at 100% 100%, rgb(var(--v2-glow-2) / var(--v2-glow-a2)), transparent 70%),
+    radial-gradient(60% 45% at 50% 40%, rgb(var(--v2-glow-3) / var(--v2-glow-a3)), transparent 76%),
+    linear-gradient(
+      180deg,
+      var(--color-app-top) 0%,
+      var(--color-app-mid) 55%,
+      var(--color-app-bottom) 100%
+    );
+}
+
+/* thin dark scrollbar for the game grid */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #6b7282 #22252d;
+}
+.scroll-thin::-webkit-scrollbar {
+  width: 8px;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: #22252d;
+  border-radius: 99px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: #6b7282;
+  border-radius: 99px;
+}
+
+/* Karty A/C: brak stałego pasa w karcie 378 px. Siatka launcherów i lista kont
+   wypełniają wnętrze symetrycznie, a przycięty rząd/dymek jest wystarczającym
+   wskaźnikiem przewijania — pasek nie zabiera 8–10 px z każdej osi. */
+.scroll-quiet {
+  scrollbar-width: none;
+}
+.scroll-quiet::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* Scrollbar treści ustawień: **ścieżka pseudo-WebKit**, nie standardowa
+   (`scrollbar-color` włącza ją w Chromium ≥121 i wtedy rysuje natywne
+   strzałki ▲▼ oraz ignoruje nasze pseudo-elementy — w popupie docka wyglądało
+   to jak pasek przeglądarki). Stąd brak `scrollbar-width`/`scrollbar-color`:
+   8 px, przezroczysty tor, suwak `#6b7282` (kontrast ≥ 3:1 wobec `panel`),
+   bez przycisków. `stable` dalej rezerwuje miejsce, więc wiersze nie skaczą. */
+.scroll-settings {
+  scrollbar-gutter: stable;
+}
+.scroll-settings::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scroll-settings::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-settings::-webkit-scrollbar-thumb {
+  background: #6b7282;
+  border-radius: 99px;
+}
+.scroll-settings::-webkit-scrollbar-thumb:hover {
+  background: #8a8f9c;
+}
+.scroll-settings::-webkit-scrollbar-button {
+  display: none;
+}
+
+/* Warstwy docka animowane przez `opacity` (hover kapsuły): własna warstwa
+   kompozytora, żeby repaint nie rasteryzował hairline'u przy niecałkowitej skali. */
+.will-change-opacity {
+  will-change: opacity;
+}
+
+/* dock games strip: hidden scrollbar, faded edges */
+.strip-scroll {
+  scrollbar-width: none;
+}
+.strip-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Taśma docka: przycinanie wzdłuż osi karuzeli. Bez tego kafel w ruchu
+   (krok 94 px, animacja 260 ms) wyjeżdża poza taśmę i maluje się nad
+   strzałkami oraz ikonami akcji (lupka/zębatka/siatka) — widoczne przy
+   szybkim scrollu kółkiem. `overflow: clip` (nie `hidden`) nie tworzy
+   kontenera scrolla; zapas 14 px zostawia miejsce na hover kafla
+   (`scale` 1.10/1.14 ≈ +6 px na stronę) i jego pierścień. */
+.dock-strip-clip {
+  overflow: clip;
+  overflow-clip-margin: 14px;
+}
+
+/* Taśma w ruchu: twarde cięcie przy krawędzi (specyficzność 0,2,0 bije
+   `.dock-strip-clip` niezależnie od kolejności w pliku) — kafel wyjeżdża pod
+   krawędź i nie maluje się nad strzałkami; po stopie wraca 14-px zapas.
+   `0px`, nie `0`: WebView2 (Chromium 158) odrzuca zero bez jednostki dla tej
+   własności — `CSS.supports("overflow-clip-margin","0")` = false. */
+.dock-strip-clip.dock-strip-sliding {
+  overflow-clip-margin: 0px;
+}
+
+/* Lekki fade końców tylko w ruchu (klasy dokładane razem z `dock-strip-sliding`):
+   10 px w jednostkach kapsuły (≈4–5 px na ekranie) zdejmuje twarde cięcie,
+   nie „zjadając" kafla w spoczynku — po zatrzymaniu masek nie ma. */
+.dock-strip-fade-v {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+}
+.dock-strip-fade-h {
+  mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+}
+
+/* Kafle zapasu (poza kadrem) są ukryte, gdy taśma stoi: 14-px zapas clipu
+   odsłaniał ich skrawek pod strzałkami. W ruchu clip i tak tnie przy krawędzi,
+   a kafel wchodzący do kadru odsłania się dopiero, gdy jest w całości widoczny
+   (rotacja indeksu w commitcie). */
+.dock-strip-clip:not(.dock-strip-sliding) [data-offscreen] {
+  visibility: hidden;
+}
+
+/* ==========================================================================
+   Palety i tło okna (2026-12-14: bez scope'u atrybutu wariantu)
+   Wariant `classic` usunięty — `<html data-palette=... data-backdrop=...
+   data-backdrop-pattern=...>` działa na jedynym, bazowym motywie z `@theme`.
+   Zero `backdrop-filter`.
+   ========================================================================== */
+
+/* Palety (2026-12-12): jedyne źródło **koloru** — nadpisują powierzchnie
+   (`app*`, `panel`, `panel-deep`, `control`) **oraz** kolory poświat gradientu
+   (`--v2-glow-1..3`); tekst (`ink`, `muted`) zostaje wspólny, więc kontrast bez
+   zmian. `graphite` = wartości bazowe z `@theme` i `:root` (brak reguły),
+   pozostałe presety tylko podmieniają odcienie. Intensywność gradientu reguluje
+   osobno `data-backdrop` (tylko alfy). Palety `custom` nadpisuje inline
+   (`customPalette.ts`) te same zmienne na `<html>`. */
+[data-palette="navy"] {
+  --color-app: #0a0e15;
+  --color-app-top: #0d131c;
+  --color-app-mid: #0a0e15;
+  --color-app-bottom: #070a10;
+  --color-panel: #111823;
+  --color-panel-deep: #0e141e;
+  --color-control: #1b2534;
+  --v2-glow-1: 58 148 172;
+  --v2-glow-2: 70 90 190;
+  --v2-glow-3: 32 66 96;
+}
+
+[data-palette="plum"] {
+  --color-app: #0e0a12;
+  --color-app-top: #141019;
+  --color-app-mid: #0e0a12;
+  --color-app-bottom: #0a0710;
+  --color-panel: #18121f;
+  --color-panel-deep: #140e1a;
+  --color-control: #261d33;
+  --v2-glow-1: 168 96 200;
+  --v2-glow-2: 92 70 160;
+  --v2-glow-3: 70 48 110;
+}
+
+/* Presety 2026-12-12: leśna zieleń i piaskowy bursztyn. Powierzchnie ciemne
+   (jak navy/plum), więc wspólny `ink`/`muted` trzyma kontrast; poświaty
+   w tonacji palety — w Płaskim zostaje sam kolor `app*`. */
+[data-palette="moss"] {
+  --color-app: #0a120f;
+  --color-app-top: #0e1714;
+  --color-app-mid: #0a120f;
+  --color-app-bottom: #070d0b;
+  --color-panel: #111b17;
+  --color-panel-deep: #0d1613;
+  --color-control: #1a2a22;
+  --v2-glow-1: 92 176 132;
+  --v2-glow-2: 64 120 100;
+  --v2-glow-3: 40 84 70;
+}
+
+[data-palette="amber"] {
+  --color-app: #120e08;
+  --color-app-top: #181208;
+  --color-app-mid: #120e08;
+  --color-app-bottom: #0c0905;
+  --color-panel: #1d1710;
+  --color-panel-deep: #181209;
+  --color-control: #2d2417;
+  --v2-glow-1: 196 148 76;
+  --v2-glow-2: 160 104 60;
+  --v2-glow-3: 108 74 42;
+}
+
+/* Intensywność poświat (`data-backdrop`) — ustawia **tylko alfy**, nie kolor
+   ani geometrię. Dzięki temu `data-backdrop-pattern` podmienia samą geometrię
+   `background-image` na tych samych zmiennych, a paleta niesie wyłącznie odcień.
+   Baza (brak atrybutu) = `light` — alfy z `:root`, geometria w `.app-surface`.
+   Alfy `<strong>` są bezpieczne dla tekstu, bo karty są nieprzezroczyste;
+   gradient żyje tylko w tle okna. Zero `backdrop-filter`. Stare wartości configu
+   (`subtle`/`moody`/`ocean`/`aurora`/`ember`) migruje `normalizeBackdrop`
+   w `settings.ts`. */
+[data-backdrop="medium"] {
+  --v2-glow-a1: 0.16;
+  --v2-glow-a2: 0.12;
+  --v2-glow-a3: 0.08;
+}
+
+[data-backdrop="strong"] {
+  --v2-glow-a1: 0.28;
+  --v2-glow-a2: 0.2;
+  --v2-glow-a3: 0.14;
+}
+
+/* Wzór `ribbon` (Wstęga) — jedna szeroka, miękka smuga światła po skosie
+   (lewy-dół → prawy-gór). Oś gradientu 132° biegnie w poprzek smugi, więc
+   kolejne przystanki tworzą jej szerokość, a nie długość; końce rozmywa
+   `transparent` na obu skrajach osi plus osobna elipsa „głowy" w prawym górnym
+   narożniku. Kolory i alfy: te same zmienne co `glow`, więc paleta i
+   intensywność działają bez zmian. */
+[data-backdrop-pattern="ribbon"] .app-surface {
+  background-image:
+    radial-gradient(58% 42% at 96% -4%, rgb(var(--v2-glow-1) / var(--v2-glow-a1)), transparent 72%),
+    linear-gradient(
+      132deg,
+      transparent 14%,
+      rgb(var(--v2-glow-3) / var(--v2-glow-a3)) 32%,
+      rgb(var(--v2-glow-2) / var(--v2-glow-a2)) 46%,
+      rgb(var(--v2-glow-1) / var(--v2-glow-a1)) 58%,
+      transparent 82%
+    ),
+    linear-gradient(
+      180deg,
+      var(--color-app-top) 0%,
+      var(--color-app-mid) 55%,
+      var(--color-app-bottom) 100%
+    );
+}
+
+/* Wzór `nebula` (Mgławica) — trzy duże, miękkie elipsy rozrzucone poza środkiem
+   (różne rozmiary i odcienie palety), bardziej organiczne niż symetryczne
+   poświaty `glow`. Alfa per elipsa = a1/a2/a3, więc intensywność skaluje całość. */
+[data-backdrop-pattern="nebula"] .app-surface {
+  background-image:
+    radial-gradient(52% 44% at 14% 24%, rgb(var(--v2-glow-1) / var(--v2-glow-a1)), transparent 70%),
+    radial-gradient(64% 52% at 86% 76%, rgb(var(--v2-glow-2) / var(--v2-glow-a2)), transparent 74%),
+    radial-gradient(44% 38% at 62% 6%, rgb(var(--v2-glow-3) / var(--v2-glow-a3)), transparent 78%),
+    linear-gradient(
+      180deg,
+      var(--color-app-top) 0%,
+      var(--color-app-mid) 55%,
+      var(--color-app-bottom) 100%
+    );
+}
+
+/* `flat` — brak gradientu; kolor bazowy (paleta) zostaje na powierzchni.
+   Stoi **po** regułach wzorów, więc przy równej specyficzności wygrywa i kasuje
+   także `ribbon`/`nebula` (`data-backdrop="flat"` + dowolny wzór = płasko). */
+[data-backdrop="flat"] .app-surface {
+  background-image: none;
+}
+
+/* `flat` zdejmuje też scrim nagłówka (`TitleBar`, klasa `titlebar-scrim`):
+   gradient `panel-deep/60 → /10` znika (żadnego gradientu tła w „Płaskim"),
+   a hairline `after:` zostaje. Pozostałe typy tła bez zmian — selektor obejmuje
+   wyłącznie `[data-backdrop="flat"]`. */
+[data-backdrop="flat"] .titlebar-scrim {
+  background-image: none;
+}
+
+/* Overlay modala — **półprzezroczysty scrim + blur powłoki** (2026-12-12,
+   korekta podejścia „solidny overlay" z commita bd9c4dc).
+   Wcześniejszy nieprzezroczysty `background-color` nie był poprawką przyczyny,
+   tylko obejściem: ukrywał rysowany pod modalem gradient, którego Blink nie
+   chciał ponownie blendować. Dziś przyciemnienie i rozmycie robi **warstwa
+   aplikacji**, a nie overlay:
+   - `[data-settings-open]` (atrybut na <html>, ustawiany przez `SettingsDialog`
+     tylko poza trybem `embedded`) nakłada na `.app-surface` rozmycie
+     i przyciemnienie na czas otwartego modala — `filter` zakładany raz, bez
+     `transition`/`animation` (tani, deterministyczny stan zamiast animowanego
+     blendowania);
+   - `filter` tworzy **containing block** dla `position: fixed`, więc modal jest
+     renderowany przez `createPortal` do `document.body` (poza filtrowane
+     poddrzewo) — inaczej `fixed inset-0` liczyłby się od `.app-surface`;
+   - `backdrop-filter` na overlayu byłby prostszy, ale to dokładnie ten typ
+     komponowanego blendowania, który gubił warstwę karty w WebView2.
+   Scrim jest celowo stały (`rgb(0 0 0 / 0.28)`), niezależny od palety. */
+.modal-scrim {
+  background-color: rgb(0 0 0 / 0.28);
+}
+
+[data-settings-open] .app-surface {
+  filter: blur(6px) brightness(0.85);
+}
+
+/* Krawędź rozmytego `.app-surface` próbkuje poza własne granice, więc na
+   białym tle dokumentu WebView2 powstawał jasny ~12-px halo dookoła okna
+   (widoczny jako „biała ramka" po wejściu w Ustawienia). Tło `body`
+   w kolorze dołu motywu gasi ten fade; atrybut ustawia wyłącznie modal okna
+   głównego (instancja `embedded` w popupie docka nic nie zmienia). */
+[data-settings-open] body {
+  background-color: var(--color-app-bottom);
+}
+
+/* Superelipsa: jedna implementacja dla całego UI. `corner-shape`
+   (Chromium 139+, WebView2 158) rysuje róg krzywą superelipsy **wewnątrz**
+   `border-radius`, więc `box-shadow`, `border` i `overflow-hidden` działają
+   bez wrapperów i bez `clip-path`. Klasy leżą **poza** `@layer utilities`, więc
+   biją `rounded-*` niezależnie od kolejności w arkuszu — bez scope'u atrybutu
+   (od 2026-12-14 nie ma wariantu `classic`). Zero `backdrop-filter`. */
+.v2-sq-2xs {
+  corner-shape: squircle;
+  border-radius: var(--radius-v2-sq-2xs);
+}
+.v2-sq-xs {
+  corner-shape: squircle;
+  border-radius: var(--radius-v2-sq-xs);
+}
+.v2-sq-sm {
+  corner-shape: squircle;
+  border-radius: var(--radius-v2-sq-sm);
+}
+.v2-sq-md {
+  corner-shape: squircle;
+  border-radius: var(--radius-v2-sq-md);
+}
+.v2-sq-lg {
+  corner-shape: squircle;
+  border-radius: var(--radius-v2-sq-lg);
+}
+.v2-sq-xl {
+  corner-shape: squircle;
+  border-radius: var(--radius-v2-sq-xl);
+}
+

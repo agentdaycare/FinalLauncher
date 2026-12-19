@@ -1,0 +1,146 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FinalLauncher",
+  "version": "0.1.34",
+  "identifier": "com.agentdaycare.finallauncher",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "FinalLauncher",
+        "url": "index.html",
+        "create": false,
+        "width": 1200,
+        "height": 720,
+        "minWidth": 1200,
+        "minHeight": 720,
+        "decorations": false,
+        "resizable": true,
+        "center": true,
+        "visible": false
+      },
+      {
+        "label": "dock",
+        "title": "FinalLauncher Dock",
+        "url": "index.html#/dock",
+        "width": 960,
+        "height": 132,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "resizable": false,
+        "shadow": false,
+        "focus": false
+      },
+      {
+        "label": "dock-search",
+        "title": "FinalLauncher Search",
+        "create": false,
+        "url": "index.html#/dock-search",
+        "width": 520,
+        "height": 470,
+        "minWidth": 420,
+        "minHeight": 260,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "resizable": false,
+        "shadow": false,
+        "focus": true
+      },
+      {
+        "label": "dock-tooltip",
+        "title": "FinalLauncher Tooltip",
+        "create": false,
+        "url": "index.html#/dock-tooltip",
+        "width": 280,
+        "height": 40,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "resizable": false,
+        "shadow": false,
+        "focus": false
+      },
+      {
+        "label": "dock-menu",
+        "title": "FinalLauncher Menu",
+        "create": false,
+        "url": "index.html#/dock-menu",
+        "width": 240,
+        "height": 160,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "resizable": false,
+        "shadow": false,
+        "focus": true
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' asset: http://asset.localhost data: https://*.steamgriddb.com https://*.steamstatic.com",
+        "font-src": "'self' data:",
+        "connect-src": "ipc: http://ipc.localhost",
+        "object-src": "'none'",
+        "base-uri": "'self'"
+      },
+      "devCsp": {
+        "default-src": "'self'",
+        "script-src": "'self' http://localhost:1420 'unsafe-inline' 'unsafe-eval'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' asset: http://asset.localhost data: https://*.steamgriddb.com https://*.steamstatic.com",
+        "font-src": "'self' data:",
+        "connect-src": "ipc: http://ipc.localhost ws://localhost:1420 http://localhost:1420",
+        "object-src": "'none'",
+        "base-uri": "'self'"
+      },
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$LOCALDATA/FinalLauncher/**",
+          "$APPLOCALDATA/FinalLauncher/icon_cache/**"
+        ]
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": ["icons/icon.ico"],
+    "publisher": "AgentDaycare",
+    "copyright": "© 2026 AgentDaycare",
+    "category": "Utility",
+    "shortDescription": "Launcher gier i aplikacji dla Windows",
+    "longDescription": "FinalLauncher zbiera gry ze Steam, Epic, GOG, EA i Ubisoft w jednym oknie oraz w doku nad grą.",
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English", "Polish"],
+        "displayLanguageSelector": false,
+        "template": "nsis/installer.nsi",
+        "customLanguageFiles": {
+          "Polish": "nsis/Polish.nsh"
+        }
+      }
+    }
+  }
+}
