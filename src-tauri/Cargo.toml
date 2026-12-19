@@ -1,6 +1,6 @@
 [package]
 name = "finallauncher"
-version = "0.1.37"
+version = "0.1.38"
 description = "FinalLauncher — uniwersalny launcher gier"
 authors = ["AgentDaycare"]
 edition = "2021"
@@ -20,7 +20,7 @@ tauri-plugin-dialog = "2"
 # `%LOCALAPPDATA%\<identifier>\logs\` (target LogDir) oraz na stdout.
 tauri-plugin-log = "2"
 # Oficjalny plugin aktualizacji (podpisany pakiet z GitHub Releases,
-# instalacja NSIS w trybie passive, restart aplikacji). Domyślne funkcje
+# instalacja NSIS w trybie quiet (cicha, bez okna), restart aplikacji). Domyślne funkcje
 # zawierają TLS (rustls), więc HTTPS działa bez dodatkowych flag.
 tauri-plugin-updater = "2"
 log = "0.4"

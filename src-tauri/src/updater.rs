@@ -236,7 +236,7 @@ impl Drop for InstallGuard {
 }
 
 /// Pobiera podpisany pakiet aktualizacji z GitHub Releases i uruchamia
-/// instalator NSIS w trybie passive (`installMode` z `tauri.conf.json`).
+/// instalator NSIS w trybie quiet (`installMode` z `tauri.conf.json`).
 ///
 /// Postęp jest wysyłany do frontendu zdarzeniem `update-progress`. Na Windows
 /// plugin po uruchomieniu instalatora kończy proces (`process::exit(0)`),

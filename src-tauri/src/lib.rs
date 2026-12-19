@@ -672,7 +672,7 @@ pub fn run() {
         // Natywne dialogi (wybór pliku/katalogu). Rejestrowany przed `setup`.
         .plugin(tauri_plugin_dialog::init())
         // Oficjalny aktualizator (podpisany pakiet z GitHub Releases,
-        // instalacja NSIS passive, restart). Konfiguracja w `tauri.conf.json`.
+        // instalacja NSIS quiet (cicha, bez okna), restart). Konfiguracja w `tauri.conf.json`.
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             // Jednorazowa migracja kluczy biblioteki z configu legacy. Błąd nie
