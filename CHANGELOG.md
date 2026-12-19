@@ -3,6 +3,17 @@
 Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 Każda nowa wersja instalatora = nowy wpis na górze. Wpis piszemy z perspektywy użytkownika, nie commita.
 
+## [0.1.35] — 2026-12-19
+
+### Dodane
+- **Sprawdzanie, czy jest nowsza wersja FinalLauncher.** W Ustawieniach → Ogólne jest
+  sekcja „Aktualizacje” z przyciskiem „Sprawdź aktualizacje”. Aplikacja pokazuje, że masz
+  najnowszą wersję albo numer nowej wersji z przyciskiem „Otwórz wydanie”, który otwiera
+  stronę pobierania w przeglądarce.
+- **Ciche sprawdzanie po starcie.** Kilka sekund po uruchomieniu aplikacja sprawdza w tle
+  wydania i przy dostępnej nowej wersji pokazuje dyskretny pasek z numerem wersji i
+  przyciskiem „Otwórz wydanie”. Brak internetu niczego nie zakłóca.
+
 ## [0.1.34] — 2026-12-19
 
 ### Poprawione

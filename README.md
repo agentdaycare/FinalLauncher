@@ -38,4 +38,4 @@ powershell -NoProfile -File scripts\bump-version.ps1 -Version 0.1.35
 
 ## Licencja
 
-Brak ustalonej licencji — wszelkie prawa zastrzeżone przez autora.
+[MIT](LICENSE) © 2026 AgentDaycare
