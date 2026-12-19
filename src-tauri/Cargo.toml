@@ -1,6 +1,6 @@
 [package]
 name = "finallauncher"
-version = "0.1.35"
+version = "0.1.36"
 description = "FinalLauncher — uniwersalny launcher gier"
 authors = ["AgentDaycare"]
 edition = "2021"
@@ -19,6 +19,10 @@ tauri-plugin-dialog = "2"
 # Logowanie do pliku: w release nie ma stderr, więc błędy trafiają do
 # `%LOCALAPPDATA%\<identifier>\logs\` (target LogDir) oraz na stdout.
 tauri-plugin-log = "2"
+# Oficjalny plugin aktualizacji (podpisany pakiet z GitHub Releases,
+# instalacja NSIS w trybie passive, restart aplikacji). Domyślne funkcje
+# zawierają TLS (rustls), więc HTTPS działa bez dodatkowych flag.
+tauri-plugin-updater = "2"
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

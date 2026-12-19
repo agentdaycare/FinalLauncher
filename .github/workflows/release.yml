@@ -33,8 +33,11 @@ jobs:
           $tag = $env:TAG
           $ver = $tag.TrimStart('v')
           $conf = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
-          if ($conf.version -ne $ver) {
-            Write-Error "Tag $tag does not match tauri.conf.json version $($conf.version)"
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $cargo = Get-Content src-tauri/Cargo.toml -Raw
+          $cargoOk = $cargo -match "(?m)^version\s*=\s*`"$([regex]::Escape($ver))`"\s*$"
+          if ($conf.version -ne $ver -or $pkg.version -ne $ver -or -not $cargoOk) {
+            Write-Error "Tag $tag does not match manifests (tauri.conf=$($conf.version), package=$($pkg.version), Cargo.toml match=$cargoOk)"
             exit 1
           }
 
@@ -42,6 +45,9 @@ jobs:
         run: npm ci
 
       - name: Build NSIS installer
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run tauri build -- --bundles nsis
 
       - name: Generate latest.json
@@ -69,11 +75,28 @@ jobs:
             $n = ($buf -join "`n").Trim()
             if ($n.Length -gt 0) { $notes = $n }
           }
+          $zip = Get-ChildItem 'src-tauri/target/release/bundle/nsis/*-setup.nsis.zip' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($null -eq $zip) {
+            Write-Error "Updater archive (*-setup.nsis.zip) not found"
+            exit 1
+          }
+          $sigPath = "$($zip.FullName).sig"
+          if (-not (Test-Path $sigPath)) {
+            Write-Error "Signature file not found: $sigPath"
+            exit 1
+          }
+          $sig = (Get-Content $sigPath -Raw).Trim()
+          $url = "https://github.com/agentdaycare/FinalLauncher/releases/download/$tag/$($zip.Name)"
           $obj = [ordered]@{
             version  = $ver
             notes    = $notes
             pub_date = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
-            url      = "https://github.com/agentdaycare/FinalLauncher/releases/tag/$tag"
+            platforms = [ordered]@{
+              'windows-x86_64' = [ordered]@{
+                signature = $sig
+                url       = $url
+              }
+            }
           }
           $json = $obj | ConvertTo-Json -Depth 3
           [IO.File]::WriteAllText((Join-Path (Get-Location) 'latest.json'), $json, (New-Object System.Text.UTF8Encoding($false)))
@@ -89,5 +112,7 @@ jobs:
           files: |
             latest.json
             src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/target/release/bundle/nsis/*-setup.nsis.zip
+            src-tauri/target/release/bundle/nsis/*-setup.nsis.zip.sig
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
