@@ -1,0 +1,69 @@
+[package]
+name = "finallauncher"
+version = "0.1.34"
+description = "FinalLauncher — uniwersalny launcher gier"
+authors = ["AgentDaycare"]
+edition = "2021"
+
+[lib]
+name = "finallauncher_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset", "tray-icon"] }
+# Oficjalny plugin dialogów: natywne okno wyboru pliku/katalogu („Przeglądaj…”).
+tauri-plugin-dialog = "2"
+# Logowanie do pliku: w release nie ma stderr, więc błędy trafiają do
+# `%LOCALAPPDATA%\<identifier>\logs\` (target LogDir) oraz na stdout.
+tauri-plugin-log = "2"
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Dekompresja zlib/gzip: manifesty Epic `.manifest` i `receipt.json.gz` itch.io.
+flate2 = "1"
+thiserror = "2"
+winreg = "0.55"
+# Ekstrakcja ikon z .exe (SHGetFileInfoW/GetDIBits). Wersja zgodna z tą,
+# której używa już tauri (0.61.x) — brak duplikatu w drzewie zależności.
+windows-sys = { version = "0.61.2", features = [
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_HiDpi",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Dwm",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    # COM: `CoInitializeEx`/`CoCreateInstance` do czytania celu skrótów `.lnk`
+    # (Menu Start) w `launchers/discovery.rs`.
+    "Win32_System_Com",
+    "Win32_Foundation",
+] }
+# Kodowanie/dekodowanie grafiki: podgląd plików przyjmuje PNG, JPEG i WebP,
+# dlatego włączone są trzy kodeki (bez reszty formatów — szybszy build).
+# `ico` (pociąga `bmp`) jest potrzebny do oficjalnej ikony GOG
+# (`goggame-<appid>.ico`) w kaskadzie `exe-icon.png`.
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "ico"] }
+# Pobieranie okładek (Steam API/CDN). Async, bez blokującego klienta.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+# Semafor (limit współbieżnych pobrań) i `OnceCell` (dedupe równoległych
+# żądań tego samego URL). Tokio jest już w drzewie zależności Tauri — dodajemy
+# tylko bezpośredni dostęp do `tokio::sync`, bez nowego kompilowania runtime.
+tokio = { version = "1", features = ["sync"] }
+# Archiwum diagnostyki (`collect_diagnostics`). Wyłącznie wpisy `Stored` —
+# bez kompresji, więc bez kodeków deflate/bzip2 z domyślnych funkcji: archiwum
+# ma być małym, czytelnym plikiem, a nie nowym drzewem zależności.
+zip = { version = "9", default-features = false }
+
+# WebView2: `TrySuspend`/`Resume` + `MemoryUsageTargetLevel` (usypianie
+# ukrytych webview w `webview_memory.rs`). Wersje zgodne z tymi, które już
+# ciągnie tauri (0.39.1 / 0.62.2) — bez nowych pobrań w drzewie zależności.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
+
+[profile.dev]
+incremental = true
