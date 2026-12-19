@@ -26,11 +26,11 @@ Good to know:
 
 ### Screenshots
 
-![FinalLauncher — main window](screenshots/main.png)
+![FinalLauncher — main window](screenshots/main-en.png)
 
 *Main window — all your games in one library, with covers, launcher filters and search.*
 
-![FinalLauncher — dock pinned at the top of the screen](screenshots/dock.png)
+![FinalLauncher — dock pinned at the top of the screen](screenshots/dock-en.png)
 
 *Dock pinned at the top of the screen — a compact floating strip of game icons.*
 
@@ -98,11 +98,11 @@ Dobrze wiedzieć:
 
 ### Zrzuty ekranu
 
-![FinalLauncher — okno główne](screenshots/main.png)
+![FinalLauncher — okno główne](screenshots/main-en.png)
 
 *Okno główne — wszystkie gry w jednej bibliotece, z okładkami, filtrami launcherów i wyszukiwaniem.*
 
-![FinalLauncher — dock przypięty u góry ekranu](screenshots/dock.png)
+![FinalLauncher — dock przypięty u góry ekranu](screenshots/dock-en.png)
 
 *Dock przypięty u góry ekranu — kompaktowy, pływający pasek ikon gier.*
 
