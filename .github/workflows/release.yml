@@ -75,18 +75,18 @@ jobs:
             $n = ($buf -join "`n").Trim()
             if ($n.Length -gt 0) { $notes = $n }
           }
-          $zip = Get-ChildItem 'src-tauri/target/release/bundle/nsis/*-setup.nsis.zip' -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($null -eq $zip) {
-            Write-Error "Updater archive (*-setup.nsis.zip) not found"
+          $exe = Get-ChildItem 'src-tauri/target/release/bundle/nsis/*-setup.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($null -eq $exe) {
+            Write-Error "NSIS installer (*-setup.exe) not found"
             exit 1
           }
-          $sigPath = "$($zip.FullName).sig"
+          $sigPath = "$($exe.FullName).sig"
           if (-not (Test-Path $sigPath)) {
             Write-Error "Signature file not found: $sigPath"
             exit 1
           }
           $sig = (Get-Content $sigPath -Raw).Trim()
-          $url = "https://github.com/agentdaycare/FinalLauncher/releases/download/$tag/$($zip.Name)"
+          $url = "https://github.com/agentdaycare/FinalLauncher/releases/download/$tag/$($exe.Name)"
           $obj = [ordered]@{
             version  = $ver
             notes    = $notes
@@ -112,7 +112,6 @@ jobs:
           files: |
             latest.json
             src-tauri/target/release/bundle/nsis/*-setup.exe
-            src-tauri/target/release/bundle/nsis/*-setup.nsis.zip
-            src-tauri/target/release/bundle/nsis/*-setup.nsis.zip.sig
+            src-tauri/target/release/bundle/nsis/*-setup.exe.sig
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
