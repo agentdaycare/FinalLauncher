@@ -1048,3 +1048,62 @@ export async function launchGame(
   if (!result.ok) console.warn(`[api] launch_game(${id}) nie powiódł się:`, result.error);
   return result.ok;
 }
+
+/* --- Aktualizacje --- */
+
+/** Wynik `check_for_updates`. Komenda backendu nigdy nie rzuca — błąd sieci
+ *  trafia do `error`; wrapper i tak łapie odrzucony `invoke` defensywnie. */
+export interface UpdateCheckResult {
+  current: string;
+  latest: string | null;
+  available: boolean;
+  notes: string | null;
+  url: string | null;
+  error: string | null;
+}
+
+/** Strona wydań — fallback, gdy backend nie zwrócił `url`. */
+export const RELEASES_FALLBACK_URL =
+  "https://github.com/agentdaycare/FinalLauncher/releases/latest";
+
+/** Sprawdza dostępność aktualizacji. NIGDY nie odrzuca: odrzucony `invoke`
+ *  (albo brak Tauri) wraca jako wynik z wypełnionym `error`. */
+export async function checkForUpdates(): Promise<UpdateCheckResult> {
+  if (!hasTauri()) {
+    return {
+      current: "",
+      latest: null,
+      available: false,
+      notes: null,
+      url: null,
+      error: "Brak środowiska Tauri.",
+    };
+  }
+  try {
+    return await invoke<UpdateCheckResult>("check_for_updates");
+  } catch (err) {
+    console.warn("[api] invoke(check_for_updates) failed:", err);
+    return {
+      current: "",
+      latest: null,
+      available: false,
+      notes: null,
+      url: null,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/** Otwiera stronę wydania w przeglądarce (`open_release_url`). Zwraca `false`
+ *  zamiast rzucać — wywołujący decyduje, czy pokazać komunikat. */
+export async function openReleaseUrl(url: string | null): Promise<boolean> {
+  const target = url && url.trim() !== "" ? url : RELEASES_FALLBACK_URL;
+  if (!hasTauri()) return false;
+  try {
+    await invoke<null>("open_release_url", { url: target });
+    return true;
+  } catch (err) {
+    console.warn("[api] invoke(open_release_url) failed:", err);
+    return false;
+  }
+}
