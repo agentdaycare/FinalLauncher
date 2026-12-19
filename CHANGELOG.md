@@ -3,6 +3,13 @@
 Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 Każda nowa wersja instalatora = nowy wpis na górze. Wpis piszemy z perspektywy użytkownika, nie commita.
 
+## [0.1.39] — 2026-12-19
+
+### Poprawione
+- **Wydanie testowe kanału aktualizacji** — weryfikacja cichej instalacji aktualizacji
+  (bez okna instalatora) z poziomu aplikacji 0.1.38 (bez zmian funkcjonalnych
+  względem 0.1.38).
+
 ## [0.1.38] — 2026-12-19
 
 ### Zmienione
