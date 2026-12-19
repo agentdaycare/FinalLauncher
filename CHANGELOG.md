@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 Każda nowa wersja instalatora = nowy wpis na górze. Wpis piszemy z perspektywy użytkownika, nie commita.
 
+## [0.1.38] — 2026-12-19
+
+### Zmienione
+- **Instalacja aktualizacji bez okna instalatora.** Po kliknięciu „Zainstaluj aktualizację”
+  aktualizacja instaluje się w tle (wcześniej na kilka sekund pojawiało się okno
+  z paskiem postępu). Postęp pobierania i instalacji nadal widać w aplikacji, a po
+  zakończeniu FinalLauncher sam wraca w nowej wersji.
+
 ## [0.1.37] — 2026-12-19
 
 ### Poprawione
