@@ -44,6 +44,7 @@ import LibrarySection from "./LibrarySection";
 import ProfileImportDialog from "./ProfileImportDialog";
 import { EyeIcon } from "./icons";
 import { Tooltip } from "./Tooltip";
+import UpdatesSection from "./UpdatesSection";
 import { refetchAllGames, refreshLibrary } from "../lib/library";
 
 /**
@@ -969,6 +970,9 @@ export default function SettingsDialog({
                   </div>
                 </div>
               </section>
+
+              {/* Sekcja: Aktualizacje (ręczne sprawdzanie + akcja wydania) */}
+              <UpdatesSection />
 
             </>
           )}

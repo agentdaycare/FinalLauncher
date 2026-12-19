@@ -1,0 +1,93 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Validate tag version
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $tag = $env:TAG
+          $ver = $tag.TrimStart('v')
+          $conf = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          if ($conf.version -ne $ver) {
+            Write-Error "Tag $tag does not match tauri.conf.json version $($conf.version)"
+            exit 1
+          }
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build NSIS installer
+        run: npm run tauri build -- --bundles nsis
+
+      - name: Generate latest.json
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $tag = $env:TAG
+          $ver = $tag.TrimStart('v')
+          $notes = "FinalLauncher $ver"
+          $lines = (Get-Content CHANGELOG.md -Raw) -split "`r?`n"
+          $start = -1
+          $pattern = '^##\s*\[' + [regex]::Escape($ver) + '\]'
+          for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match $pattern) { $start = $i; break }
+          }
+          if ($start -lt 0) {
+            Write-Warning "No CHANGELOG entry for $ver; using fallback notes"
+          } else {
+            $buf = @()
+            for ($i = $start + 1; $i -lt $lines.Count; $i++) {
+              if ($lines[$i] -match '^##\s') { break }
+              $buf += $lines[$i]
+            }
+            $n = ($buf -join "`n").Trim()
+            if ($n.Length -gt 0) { $notes = $n }
+          }
+          $obj = [ordered]@{
+            version  = $ver
+            notes    = $notes
+            pub_date = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+            url      = "https://github.com/agentdaycare/FinalLauncher/releases/tag/$tag"
+          }
+          $json = $obj | ConvertTo-Json -Depth 3
+          [IO.File]::WriteAllText((Join-Path (Get-Location) 'latest.json'), $json, (New-Object System.Text.UTF8Encoding($false)))
+          Get-Content latest.json
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: FinalLauncher ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: |
+            latest.json
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

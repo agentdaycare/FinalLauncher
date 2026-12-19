@@ -17,6 +17,7 @@ import GameGrid from "./GameGrid";
 import QuickLaunchV2 from "./v2/QuickLaunchV2";
 import SteamSwitcherV2 from "./v2/SteamSwitcherV2";
 import LinkedLaunchersV2 from "./v2/LinkedLaunchersV2";
+import UpdateBanner from "./UpdateBanner";
 
 export default function MainWindowV2() {
   useLang();
@@ -58,10 +59,13 @@ export default function MainWindowV2() {
   return (
     // Ta sama powłoka co classic: `.app-surface` na całą powierzchnię okna,
     // `TitleBar` na pełną szerokość, pod nim wyśrodkowany blok 1200×678.
-    <div className="app-surface flex h-full min-h-0 flex-col">
+    <div className="app-surface relative flex h-full min-h-0 flex-col">
       <div className="w-full shrink-0">
         <TitleBar />
       </div>
+      {/* Cichy check po starcie + nieintruzyjny pasek w środku paska tytułu
+          (pozycja absolutna — bez przesuwania układu okna głównego). */}
+      <UpdateBanner />
 
       <div className="flex min-h-0 flex-1 items-center justify-center">
         <div className="flex h-[678px] w-[1200px] shrink-0 flex-col overflow-hidden text-ink">

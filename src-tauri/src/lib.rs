@@ -22,6 +22,7 @@ pub mod steam_accounts;
 pub mod steam_avatar;
 pub mod tray;
 mod uninstall_icons;
+pub mod updater;
 mod webview_memory;
 pub mod widget_config;
 pub mod window_frame;
@@ -648,7 +649,9 @@ pub fn run() {
             config::launch_game,
             config::record_launch,
             get_autostart,
-            set_autostart
+            set_autostart,
+            updater::check_for_updates,
+            updater::open_release_url
         ])
         // Logowanie: plik w katalogu logów aplikacji (LogDir) + stdout. Rotacja
         // po ~1 MB, jeden plik archiwalny. Rejestrowany przed pozostałymi pluginami.
