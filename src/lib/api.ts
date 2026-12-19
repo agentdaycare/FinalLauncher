@@ -1062,9 +1062,30 @@ export interface UpdateCheckResult {
   error: string | null;
 }
 
+/** Etap auto-instalacji aktualizacji (`install_update`). */
+export type UpdateStage = "downloading" | "installing" | "restarting";
+
+/** Payload eventu Tauri `update-progress` w trakcie `install_update`. */
+export interface UpdateProgress {
+  downloaded: number;
+  total: number | null;
+  stage: UpdateStage;
+}
+
+/** Nazwa eventu Tauri z postępem auto-instalacji. */
+export const UPDATE_PROGRESS_EVENT = "update-progress";
+
 /** Strona wydań — fallback, gdy backend nie zwrócił `url`. */
 export const RELEASES_FALLBACK_URL =
   "https://github.com/agentdaycare/FinalLauncher/releases/latest";
+
+/** Uruchamia auto-instalację (`install_update`): backend pobiera podpisany
+ *  pakiet, startuje instalator NSIS w trybie passive i restartuje aplikację
+ *  (proces może się zakończyć, zanim promise się rozwiąże). Odrzucenie to
+ *  `Error` — UI pokazuje błąd instalacji i pozwala ponowić. */
+export function installUpdate(): Promise<void> {
+  return invokeStrict<void>("install_update");
+}
 
 /** Sprawdza dostępność aktualizacji. NIGDY nie odrzuca: odrzucony `invoke`
  *  (albo brak Tauri) wraca jako wynik z wypełnionym `error`. */

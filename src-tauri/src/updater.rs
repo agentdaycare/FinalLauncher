@@ -5,7 +5,10 @@
 //! brak instalacji — aktualizacja pozostaje po stronie użytkownika.
 
 use serde::{Deserialize, Serialize};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tauri::Emitter;
+use tauri_plugin_updater::UpdaterExt;
 
 /// Manifest najnowszego wydania (asset `latest.json` w GitHub Releases).
 pub const UPDATE_URL: &str =
@@ -206,6 +209,128 @@ pub fn open_release_url(url: String) -> Result<(), String> {
         );
     }
     open_in_browser(&url)
+}
+
+/// Postęp pobierania/instalacji aktualizacji (zdarzenie `update-progress`).
+///
+/// `stage`: `"downloading"`, `"installing"` albo `"restarting"`.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateProgress {
+    pub downloaded: u64,
+    pub total: Option<u64>,
+    pub stage: String,
+}
+
+/// Globalna flaga re-entrancy: `true`, gdy trwa pobieranie/instalacja aktualizacji.
+static INSTALLING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Strażnik przywracający [`INSTALLING`] przy wyjściu z `install_update`
+/// (błąd albo zwykły return). Przy `std::process::exit` nie ma znaczenia.
+struct InstallGuard;
+
+impl Drop for InstallGuard {
+    fn drop(&mut self) {
+        INSTALLING.store(false, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// Pobiera podpisany pakiet aktualizacji z GitHub Releases i uruchamia
+/// instalator NSIS w trybie passive (`installMode` z `tauri.conf.json`).
+///
+/// Postęp jest wysyłany do frontendu zdarzeniem `update-progress`. Na Windows
+/// plugin po uruchomieniu instalatora kończy proces (`process::exit(0)`),
+/// a instalator NSIS sam restartuje aplikację (`/R`); ścieżka `"restarting"`
+/// + `app.restart()` obsługuje pozostałe platformy.
+///
+/// Re-entrancy: równoległe wywołanie w trakcie instalacji zwraca błąd
+/// „Aktualizacja jest już w trakcie instalacji.”.
+#[tauri::command]
+pub async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
+    if INSTALLING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return Err("Aktualizacja jest już w trakcie instalacji.".to_string());
+    }
+    // Strażnik utworzony zaraz po udanym `swap` — każdy `?`/return poniżej go zwolni.
+    let _guard = InstallGuard;
+
+    let updater = app.updater().map_err(|e| {
+        log::warn!("[updater] Nie udało się utworzyć aktualizatora: {e}");
+        format!("Nie udało się sprawdzić aktualizacji: {e}")
+    })?;
+    let update = updater
+        .check()
+        .await
+        .map_err(|e| {
+            log::warn!("[updater] Sprawdzenie aktualizacji nie powiodło się: {e}");
+            format!("Nie udało się sprawdzić aktualizacji: {e}")
+        })?
+        .ok_or_else(|| "Brak dostępnej aktualizacji.".to_string())?;
+
+    // Wspólny licznik dla `on_chunk` (FnMut) i `on_finish` (FnOnce).
+    let progress = Arc::new(Mutex::new((0u64, None::<u64>)));
+
+    let progress_chunk = Arc::clone(&progress);
+    let app_chunk = app.clone();
+    let progress_finish = Arc::clone(&progress);
+    let app_finish = app.clone();
+
+    let result = update
+        .download_and_install(
+            move |chunk_len: usize, chunk_total: Option<u64>| {
+                let payload = {
+                    let mut state = match progress_chunk.lock() {
+                        Ok(guard) => guard,
+                        Err(poisoned) => poisoned.into_inner(),
+                    };
+                    state.0 = state.0.saturating_add(chunk_len as u64);
+                    if chunk_total.is_some() {
+                        state.1 = chunk_total;
+                    }
+                    UpdateProgress {
+                        downloaded: state.0,
+                        total: state.1,
+                        stage: "downloading".into(),
+                    }
+                };
+                let _ = app_chunk.emit("update-progress", payload);
+            },
+            move || {
+                let payload = {
+                    let state = match progress_finish.lock() {
+                        Ok(guard) => guard,
+                        Err(poisoned) => poisoned.into_inner(),
+                    };
+                    UpdateProgress {
+                        downloaded: state.0,
+                        total: state.1,
+                        stage: "installing".into(),
+                    }
+                };
+                let _ = app_finish.emit("update-progress", payload);
+            },
+        )
+        .await;
+
+    if let Err(e) = result {
+        log::warn!("[updater] Instalacja aktualizacji nie powiodła się: {e}");
+        return Err(format!("Nie udało się zainstalować aktualizacji: {e}"));
+    }
+
+    // Na Windows instalator NSIS kończy proces zanim `app.restart()` zostanie
+    // wykonane; ten etap i restart dotyczą pozostałych platform.
+    let payload = {
+        let state = match progress.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        UpdateProgress {
+            downloaded: state.0,
+            total: state.1,
+            stage: "restarting".into(),
+        }
+    };
+    let _ = app.emit("update-progress", payload);
+    app.restart()
 }
 
 #[cfg(target_os = "windows")]

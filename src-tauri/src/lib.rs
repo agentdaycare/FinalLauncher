@@ -651,6 +651,7 @@ pub fn run() {
             get_autostart,
             set_autostart,
             updater::check_for_updates,
+            updater::install_update,
             updater::open_release_url
         ])
         // Logowanie: plik w katalogu logów aplikacji (LogDir) + stdout. Rotacja
@@ -670,6 +671,9 @@ pub fn run() {
         )
         // Natywne dialogi (wybór pliku/katalogu). Rejestrowany przed `setup`.
         .plugin(tauri_plugin_dialog::init())
+        // Oficjalny aktualizator (podpisany pakiet z GitHub Releases,
+        // instalacja NSIS passive, restart). Konfiguracja w `tauri.conf.json`.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             // Jednorazowa migracja kluczy biblioteki z configu legacy. Błąd nie
             // może blokować startu aplikacji — jedynie logujemy.

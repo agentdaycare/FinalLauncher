@@ -3,6 +3,15 @@
 Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 Każda nowa wersja instalatora = nowy wpis na górze. Wpis piszemy z perspektywy użytkownika, nie commita.
 
+## [0.1.36] — 2026-12-19
+
+### Dodane
+- **Aktualizacja jednym kliknięciem.** Gdy aplikacja wykryje nowszą wersję, przycisk
+  „Zainstaluj aktualizację” (w pasku u góry albo w Ustawieniach → Ogólne) pobiera
+  podpisany instalator z postępem pobierania, uruchamia cichą instalację i po jej
+  zakończeniu FinalLauncher wraca już w nowej wersji. „Otwórz wydanie” nadal otwiera
+  stronę pobierania w przeglądarce.
+
 ## [0.1.35] — 2026-12-19
 
 ### Dodane
