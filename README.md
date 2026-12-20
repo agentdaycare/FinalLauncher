@@ -8,12 +8,12 @@ Built with Tauri v2 (Rust) + React + TypeScript + Tailwind CSS. Per-user NSIS in
 
 ## ⬇️ Download & install (English)
 
-### **[Download FinalLauncher 0.1.39 for Windows →](https://github.com/agentdaycare/FinalLauncher/releases/download/v0.1.39/FinalLauncher_0.1.39_x64-setup.exe)**
+### **[Download FinalLauncher 0.1.40 for Windows →](https://github.com/agentdaycare/FinalLauncher/releases/download/v0.1.40/FinalLauncher_0.1.40_x64-setup.exe)**
 
 All versions and releases: **[Releases page →](https://github.com/agentdaycare/FinalLauncher/releases)**
 
 **Don't know GitHub? It's simple:**
-1. Click the big download link above — the file `FinalLauncher_0.1.39_x64-setup.exe` will be saved to your *Downloads* folder. (The *Releases page* link is only for when you want an older version or patch notes.)
+1. Click the big download link above — the file `FinalLauncher_0.1.40_x64-setup.exe` will be saved to your *Downloads* folder. (The *Releases page* link is only for when you want an older version or patch notes.)
 2. Double-click the downloaded file and follow the installer.
 3. Launch FinalLauncher from the Start Menu or Desktop shortcut.
 
@@ -80,12 +80,12 @@ powershell -NoProfile -File scripts\bump-version.ps1 -Version 0.1.39
 
 ## ⬇️ Pobierz i zainstaluj (Polski)
 
-### **[Pobierz FinalLauncher 0.1.39 dla Windows →](https://github.com/agentdaycare/FinalLauncher/releases/download/v0.1.39/FinalLauncher_0.1.39_x64-setup.exe)**
+### **[Pobierz FinalLauncher 0.1.40 dla Windows →](https://github.com/agentdaycare/FinalLauncher/releases/download/v0.1.40/FinalLauncher_0.1.40_x64-setup.exe)**
 
 Wszystkie wersje i wydania: **[Strona wydań (Releases) →](https://github.com/agentdaycare/FinalLauncher/releases)**
 
 **Nie znasz GitHuba? To proste:**
-1. Kliknij duży link „Pobierz” powyżej — plik `FinalLauncher_0.1.39_x64-setup.exe` zapisze się w folderze *Pobrane*. (Link do *strony wydań* służy tylko wtedy, gdy chcesz starszą wersję albo listę zmian.)
+1. Kliknij duży link „Pobierz” powyżej — plik `FinalLauncher_0.1.40_x64-setup.exe` zapisze się w folderze *Pobrane*. (Link do *strony wydań* służy tylko wtedy, gdy chcesz starszą wersję albo listę zmian.)
 2. Kliknij dwukrotnie pobrany plik i przejdź przez instalator.
 3. Uruchom FinalLauncher ze skrótu w Menu Start albo na Pulpicie.
 

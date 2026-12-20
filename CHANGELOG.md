@@ -3,6 +3,13 @@
 Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 Każda nowa wersja instalatora = nowy wpis na górze. Wpis piszemy z perspektywy użytkownika, nie commita.
 
+## [0.1.40] — 2026-12-20
+
+### Zmienione
+- **Nowe repozytorium na GitHubie.** FinalLauncher jest teraz wydawany pod adresem
+  `github.com/agentdaycare/FinalLauncher`; aktualizacje w aplikacji są sprawdzane
+  z nowego repozytorium.
+
 ## [0.1.39] — 2026-12-19
 
 ### Poprawione
