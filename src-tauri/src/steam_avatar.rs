@@ -1,7 +1,7 @@
 //! Awatary kont Steam — wyłącznie z **lokalnego** cache Steama, bez sieci.
 //!
 //! Steam trzyma pobrane awatary w `<instalacja>/config/avatarcache/`, a pliki
-//! nazywa wprost SteamID64 konta (`76561190000000001.png`) — nazwa pliku jest
+//! nazywa wprost SteamID64 konta (`76561198027638312.png`) — nazwa pliku jest
 //! więc jedynym i wystarczającym mapowaniem, bez żadnego hasha czy indeksu.
 //! `loginusers.vdf` nie zawiera pola awatara, dlatego nie da się (i nie trzeba)
 //! mapować przez VDF.
@@ -120,7 +120,7 @@ mod tests {
     #[test]
     fn missing_file_returns_none() {
         let root = temp_root("missing");
-        assert!(avatar_data_url(&root, "76561190000000001").is_none());
+        assert!(avatar_data_url(&root, "76561198027638312").is_none());
     }
 
     #[test]
@@ -128,9 +128,9 @@ mod tests {
         let root = temp_root("png");
         let mut bytes = PNG_HEAD.to_vec();
         bytes.extend_from_slice(b"payload");
-        fs::write(avatar_dir(&root).join("76561190000000001.png"), &bytes).expect("zapis png");
+        fs::write(avatar_dir(&root).join("76561198027638312.png"), &bytes).expect("zapis png");
 
-        let url = avatar_data_url(&root, "76561190000000001").expect("awatar znaleziony");
+        let url = avatar_data_url(&root, "76561198027638312").expect("awatar znaleziony");
         let expected = format!("data:image/png;base64,{}", crate::media::base64_encode(&bytes));
         assert_eq!(url, expected);
     }
@@ -140,18 +140,18 @@ mod tests {
         let root = temp_root("jpeg");
         let mut bytes = JPEG_HEAD.to_vec();
         bytes.extend_from_slice(b"payload");
-        fs::write(avatar_dir(&root).join("76561190000000002.png"), &bytes).expect("zapis jpeg");
+        fs::write(avatar_dir(&root).join("76561198428173405.png"), &bytes).expect("zapis jpeg");
 
-        let url = avatar_data_url(&root, "76561190000000002").expect("awatar znaleziony");
+        let url = avatar_data_url(&root, "76561198428173405").expect("awatar znaleziony");
         assert!(url.starts_with("data:image/jpeg;base64,"), "{url}");
     }
 
     #[test]
     fn garbage_file_returns_none() {
         let root = temp_root("garbage");
-        fs::write(avatar_dir(&root).join("76561190000000003.png"), b"nie obraz")
+        fs::write(avatar_dir(&root).join("76561198019749184.png"), b"nie obraz")
             .expect("zapis smieci");
-        assert!(avatar_data_url(&root, "76561190000000003").is_none());
+        assert!(avatar_data_url(&root, "76561198019749184").is_none());
     }
 
     #[test]
@@ -160,10 +160,10 @@ mod tests {
         // Za krótkie, niecyfrowe, path-traversal i próba wyjścia z katalogu.
         for id in [
             "7656119802763831",
-            "76561190000000001 ",
+            "76561198027638312 ",
             "../7656119802763831",
             "..\\..\\76561198027638",
-            "76561190000000001/../x",
+            "76561198027638312/../x",
             "",
         ] {
             assert!(avatar_data_url(&root, id).is_none(), "id={id:?}");
