@@ -3,6 +3,13 @@
 Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 Każda nowa wersja instalatora = nowy wpis na górze. Wpis piszemy z perspektywy użytkownika, nie commita.
 
+## [0.1.41] — 2026-12-21
+
+### Zmienione
+- **Wydawca i licencja pod nazwą AgentDaycare.** Instalator i aplikacja pokazują
+  wydawcę „AgentDaycare” (wcześniej „AgentDaycare”), a licencja MIT jest podpisana
+  „© 2026 AgentDaycare”.
+
 ## [0.1.40] — 2026-12-20
 
 ### Zmienione
