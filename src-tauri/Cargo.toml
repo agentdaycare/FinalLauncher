@@ -1,6 +1,6 @@
 [package]
 name = "finallauncher"
-version = "0.1.40"
+version = "0.1.41"
 description = "FinalLauncher — uniwersalny launcher gier"
 authors = ["AgentDaycare"]
 edition = "2021"
