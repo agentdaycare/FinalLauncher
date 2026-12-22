@@ -41,8 +41,10 @@ const XBOX_PACKAGE: &str = "Microsoft.GamingApp_8wekyb3d8bbwe";
 const XBOX_AUMID: &str = "Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.XboxApp";
 /// Identyfikator pakietu Minecraft Launcher (wersja ze Sklepu Microsoft).
 const MINECRAFT_PACKAGE: &str = "Microsoft.4297127D64EC6_8wekyb3d8bbwe";
-/// AUMID aplikacji Minecraft Launcher.
-const MINECRAFT_AUMID: &str = "Microsoft.4297127D64EC6_8wekyb3d8bbwe!App";
+/// AUMID aplikacji Minecraft Launcher (wersja ze Sklepu Microsoft).
+/// `!Minecraft` to `Application Id` z `appxmanifest.xml` pakietu 2.6.2.0
+/// (wcześniejsze `!App` było zgadywane i nie uruchamiało nowego launchera).
+const MINECRAFT_AUMID: &str = "Microsoft.4297127D64EC6_8wekyb3d8bbwe!Minecraft";
 
 /// Launchery w stałej kolejności widocznej w UI: `(klucz platformy, nazwa)`.
 pub const LAUNCHERS: [(&str, &str); 16] = [
@@ -594,7 +596,24 @@ fn paradox() -> Option<LauncherTarget> {
     first_file(candidates)
 }
 
-/// Minecraft Launcher: discovery, klasyczny instalator, a gdy go brak — AppX.
+/// Wybór celu dla Minecrafta: najpierw AppX (nowy launcher ze Sklepu),
+/// dopiero bez pakietu Store — klasyczny `.exe` z listy kandydatów.
+/// Stary instalator MSI (`MinecraftLauncher.exe`) bywa obecny obok nowego
+/// pakietu i wtedy nie otwiera już okna, więc AppX ma priorytet.
+fn pick_minecraft_with<F>(appx_available: bool, candidates: Vec<PathBuf>, exists: F) -> Option<LauncherTarget>
+where
+    F: Fn(&Path) -> bool,
+{
+    if appx_available {
+        return Some(LauncherTarget::Appx(MINECRAFT_AUMID.to_string()));
+    }
+    candidates
+        .into_iter()
+        .find(|p| exists(p))
+        .map(LauncherTarget::Exe)
+}
+
+/// Minecraft Launcher: najpierw AppX (Sklep), potem discovery i klasyczny instalator.
 fn minecraft() -> Option<LauncherTarget> {
     let mut candidates = Vec::new();
     if let Some(path) = discovered("minecraft") {
@@ -606,10 +625,8 @@ fn minecraft() -> Option<LauncherTarget> {
                 .join("MinecraftLauncher.exe"),
         );
     }
-    first_file(candidates).or_else(|| {
-        appx_package_dir(MINECRAFT_PACKAGE)
-            .map(|_| LauncherTarget::Appx(MINECRAFT_AUMID.to_string()))
-    })
+    let appx = appx_package_dir(MINECRAFT_PACKAGE).is_some();
+    pick_minecraft_with(appx, candidates, |p| p.is_file())
 }
 
 /// Roblox: najnowszy katalog `%LOCALAPPDATA%\Roblox\Versions\version-*\`
@@ -884,5 +901,49 @@ mod tests {
         assert!(detect_launcher("nie-ma-takiego-launchera").is_none());
         assert!(detect_launcher_exe("nie-ma-takiego-launchera").is_none());
         assert!(detect_launcher("").is_none());
+    }
+
+    /// Stała AUMID wskazuje aplikację z manifestu pakietu Store (`!Minecraft`).
+    #[test]
+    fn minecraft_aumid_matches_manifest() {
+        assert_eq!(
+            MINECRAFT_AUMID,
+            "Microsoft.4297127D64EC6_8wekyb3d8bbwe!Minecraft"
+        );
+    }
+
+    /// Nowy launcher ze Sklepu ma priorytet nad starym `MinecraftLauncher.exe`.
+    #[test]
+    fn minecraft_prefers_appx_over_legacy_exe() {
+        let legacy = PathBuf::from(r"C:\Program Files (x86)\Minecraft Launcher\MinecraftLauncher.exe");
+        let picked = pick_minecraft_with(true, vec![legacy], |_| true);
+        match picked {
+            Some(LauncherTarget::Appx(aumid)) => assert_eq!(aumid, MINECRAFT_AUMID),
+            _ => panic!("oczekiwano Appx"),
+        }
+    }
+
+    /// Bez pakietu Store wybierany jest pierwszy istniejący klasyczny `.exe`.
+    #[test]
+    fn minecraft_falls_back_to_legacy_exe() {
+        let missing = PathBuf::from(r"C:\nie\ma\MinecraftLauncher.exe");
+        let legacy = PathBuf::from(r"C:\Program Files (x86)\Minecraft Launcher\MinecraftLauncher.exe");
+        let picked = pick_minecraft_with(
+            false,
+            vec![missing.clone(), legacy.clone()],
+            |p| p == legacy.as_path(),
+        );
+        match picked {
+            Some(LauncherTarget::Exe(path)) => assert_eq!(path, legacy),
+            _ => panic!("oczekiwano Exe"),
+        }
+    }
+
+    /// Bez AppX i bez pliku `.exe` launcher nie jest wykryty.
+    #[test]
+    fn minecraft_none_without_appx_and_exe() {
+        let missing = PathBuf::from(r"C:\nie\ma\MinecraftLauncher.exe");
+        assert!(pick_minecraft_with(false, vec![missing], |_| false).is_none());
+        assert!(pick_minecraft_with(false, Vec::new(), |_| false).is_none());
     }
 }

@@ -401,3 +401,20 @@ export function DockModeIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/** Strzałka w górę w okręgu — aktualizacja (przycisk topbara w `UpdateBanner`).
+ *  Stroke-only, ten sam viewBox i grubość linii co `GearIcon`/`PencilIcon` (1.8/24). */
+export function UpdateIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
+      <path
+        d="M12 16.5V8M8.2 11.5 12 7.7l3.8 3.8"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

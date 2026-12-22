@@ -15,6 +15,7 @@ pub mod itch_art;
 pub mod launchers;
 pub mod logging;
 mod media;
+pub mod minecraft_art;
 pub mod models;
 pub mod profile;
 pub mod remote_art;
@@ -1453,7 +1454,7 @@ async fn scan_all_games(app: tauri::AppHandle) -> Result<Vec<Game>, String> {
     launchers::steam::clear_steam_path_cache();
 
     // `platform_paths()` czyta `widget_config.json`; jeden odczyt na przebieg —
-    // mapa trafia do wszystkich siedmiu skanerów (wcześniej: pięć odczytów pliku).
+    // mapa trafia do wszystkich ośmiu skanerów (wcześniej: pięć odczytów pliku).
     let paths = std::sync::Arc::new(config::platform_paths());
     let steam_paths = std::sync::Arc::clone(&paths);
     let steam = tauri::async_runtime::spawn_blocking(move || {
@@ -1489,6 +1490,11 @@ async fn scan_all_games(app: tauri::AppHandle) -> Result<Vec<Game>, String> {
             .map(|p| launchers::itch::scan_games(&p))
             .unwrap_or_default()
     });
+    let minecraft_paths = std::sync::Arc::clone(&paths);
+    let minecraft = tauri::async_runtime::spawn_blocking(move || {
+        let root = launchers::resolve_from(&minecraft_paths, "minecraft");
+        launchers::minecraft::scan_all(root.as_deref())
+    });
     let battlenet = tauri::async_runtime::spawn_blocking(|| launchers::battlenet::scan_installed());
 
     let mut games: Vec<Game> = Vec::new();
@@ -1499,6 +1505,7 @@ async fn scan_all_games(app: tauri::AppHandle) -> Result<Vec<Game>, String> {
         ("ea", ea.await),
         ("ubisoft", ubisoft.await),
         ("itch", itch.await),
+        ("minecraft", minecraft.await),
         ("battlenet", battlenet.await),
     ] {
         match result {

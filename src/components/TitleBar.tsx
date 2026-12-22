@@ -13,6 +13,7 @@ import { t, useLang } from "../lib/i18n";
 import { BrandMark, DockModeIcon, GearIcon } from "./icons";
 import SettingsDialog from "./SettingsDialog";
 import { Tooltip } from "./Tooltip";
+import UpdateBanner from "./UpdateBanner";
 import { OPEN_SETTINGS_FLAG } from "../lib/uiFlags";
 
 /**
@@ -180,6 +181,7 @@ export default function TitleBar() {
             <span>{t("titleBar.settingsLabel")}</span>
           </button>
         </Tooltip>
+        <UpdateBanner />
       </div>
 
       <div
