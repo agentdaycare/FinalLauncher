@@ -7,7 +7,7 @@ Każda nowa wersja instalatora = nowy wpis na górze. Wpis piszemy z perspektywy
 
 ### Zmienione
 - **Wydawca i licencja pod nazwą AgentDaycare.** Instalator i aplikacja pokazują
-  wydawcę „AgentDaycare” (wcześniej „AgentDaycare”), a licencja MIT jest podpisana
+  wydawcę „AgentDaycare”, a licencja MIT jest podpisana
   „© 2026 AgentDaycare”.
 
 ## [0.1.40] — 2026-12-20
