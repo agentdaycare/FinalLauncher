@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 Każda nowa wersja instalatora = nowy wpis na górze. Wpis piszemy z perspektywy użytkownika, nie commita.
 
+## [0.1.42] — 2026-12-22
+
+### Zmienione
+- **Nowy identyfikator aplikacji AgentDaycare.** Wewnętrzny identyfikator instalacji
+  i danych pomocniczych (profil podglądu, logi) to teraz
+  `com.agentdaycare.finallauncher`. Biblioteka, ustawienia i zapisane konta zostają
+  bez zmian.
+
 ## [0.1.41] — 2026-12-21
 
 ### Zmienione

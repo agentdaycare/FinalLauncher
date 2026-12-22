@@ -915,7 +915,7 @@ dependencies = [
 
 [[package]]
 name = "finallauncher"
-version = "0.1.41"
+version = "0.1.42"
 dependencies = [
  "flate2",
  "image",
