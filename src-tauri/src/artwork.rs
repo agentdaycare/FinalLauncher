@@ -780,6 +780,33 @@ fn ext_from_content_type(content_type: &str) -> Option<&'static str> {
     }
 }
 
+/// Rozszerzenie na podstawie realnych bajtów (magic bytes) — ważniejsze niż
+/// `Content-Type`/końcówka URL, bo serwery potrafią deklarować PNG dla JPEG.
+fn ext_from_magic(bytes: &[u8]) -> Option<&'static str> {
+    if crate::media::is_jpeg(bytes) {
+        return Some("jpg");
+    }
+    if crate::media::is_png(bytes) {
+        return Some("png");
+    }
+    if bytes.len() >= 6 && (&bytes[..6] == b"GIF87a" || &bytes[..6] == b"GIF89a") {
+        return Some("gif");
+    }
+    if bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        return Some("webp");
+    }
+    if bytes.len() >= 4 && bytes[..4] == [0x00, 0x00, 0x01, 0x00] {
+        return Some("ico");
+    }
+    None
+}
+
+/// Rozszerzenie do zapisu: realne bajty mają pierwszeństwo, w razie
+/// nierozpoznanego nagłówka zostaje dotychczasowe (`Content-Type`/URL).
+fn choose_ext(hint_ext: &'static str, bytes: &[u8]) -> &'static str {
+    ext_from_magic(bytes).unwrap_or(hint_ext)
+}
+
 /// Rozszerzenie wyłącznie z końcówki URL — zapas, gdy `Content-Type` jest
 /// ogólny (`application/octet-stream`) albo nieznany.
 fn ext_from_url(url: &str) -> Option<&'static str> {
@@ -1005,6 +1032,8 @@ async fn download_once(
         ));
     }
 
+    let ext = choose_ext(ext, &bytes);
+
     save_downloaded_cache_file(dir, kind, ext, &bytes)
 }
 
@@ -1080,6 +1109,13 @@ pub async fn resolve_art(
     }
     if platform.trim().eq_ignore_ascii_case("ea") {
         if let Some(path) = crate::ea_art::resolve(name, kind, &dir).await {
+            return Ok(path);
+        }
+    }
+
+    // 3d. Oficjalne grafiki Minecrafta (CDN Mojang) dla Java i Bedrock.
+    if platform.trim().eq_ignore_ascii_case("minecraft") {
+        if let Some(path) = crate::minecraft_art::resolve(id, kind, &dir).await {
             return Ok(path);
         }
     }
@@ -3091,7 +3127,7 @@ async fn igdb_resolve(name: &str, kind: ArtKind, dir: &Path) -> Result<PathBuf, 
 }
 
 /// Hosty dozwolone dla zdalnych grafik (ochrona przed SSRF). Wyłącznie `https://`.
-const REMOTE_ART_HOSTS: [&str; 14] = [
+const REMOTE_ART_HOSTS: [&str; 15] = [
     "cdn.cloudflare.steamstatic.com",
     "cdn.akamai.steamstatic.com",
     "shared.akamai.steamstatic.com",
@@ -3111,6 +3147,8 @@ const REMOTE_ART_HOSTS: [&str; 14] = [
     "static.itch.io",
     // Oficjalne grafiki gier EA z katalogu ea.com (`ea_art`).
     "drop-assets.ea.com",
+    // Oficjalne grafiki Minecrafta (CDN Mojang, `minecraft_art`).
+    "launchercontent.mojang.com",
 ];
 
 /// Dozwolony wyłącznie `https://` na hostach z allowlisty (Steam CDN/Store,
@@ -3132,7 +3170,7 @@ fn ensure_remote_url(raw: &str) -> Result<reqwest::Url, String> {
         || REMOTE_ART_HOSTS.iter().any(|h| host == *h);
     if !allowed {
         return Err(format!(
-            "Niedozwolony host grafiki: \"{host}\" (dozwolone: steamgriddb.com i subdomeny, cdn.cloudflare.steamstatic.com, cdn.akamai.steamstatic.com, shared.akamai.steamstatic.com, store.akamai.steamstatic.com, shared.fastly.steamstatic.com, store.steampowered.com, images.igdb.com, blz-contentstack-images.akamaized.net, catalog.blzstatic.com, images.gog.com, cdn1.epicgames.com, img.itch.zone, static.itch.io, drop-assets.ea.com)."
+            "Niedozwolony host grafiki: \"{host}\" (dozwolone: steamgriddb.com i subdomeny, cdn.cloudflare.steamstatic.com, cdn.akamai.steamstatic.com, shared.akamai.steamstatic.com, store.akamai.steamstatic.com, shared.fastly.steamstatic.com, store.steampowered.com, images.igdb.com, blz-contentstack-images.akamaized.net, catalog.blzstatic.com, images.gog.com, cdn1.epicgames.com, img.itch.zone, static.itch.io, drop-assets.ea.com, launchercontent.mojang.com)."
         ));
     }
     Ok(url)
@@ -3590,6 +3628,11 @@ const STEAM_CDN_BASE: &str = "https://cdn.cloudflare.steamstatic.com/steam/apps"
 /// Ustala `app_id` Steam: wprost dla gier Steam, po tytule dla pozostałych.
 /// Brak sieci, brak trafień i błędy → `None` (bez paniki).
 pub(crate) async fn steam_appid(platform: &str, id: &str, name: &str) -> Option<String> {
+    // Tytuł „Minecraft" w sklepie Steam łapie Minecraft Dungeons/Legends —
+    // nie zgadujemy appid po tytule dla platformy Minecraft.
+    if platform.trim().eq_ignore_ascii_case("minecraft") {
+        return None;
+    }
     if platform.trim().eq_ignore_ascii_case("steam") && is_steam_appid(id) {
         return Some(id.trim().to_string());
     }
@@ -4043,6 +4086,12 @@ async fn fetch_remote_art(
     }
     if platform.trim().eq_ignore_ascii_case("ea") {
         if let Some(path) = crate::ea_art::resolve(name, art_kind, dir).await {
+            return Some(path);
+        }
+    }
+    // 3d. Oficjalne grafiki Minecrafta (CDN Mojang) dla Java i Bedrock.
+    if platform.trim().eq_ignore_ascii_case("minecraft") {
+        if let Some(path) = crate::minecraft_art::resolve(id, art_kind, dir).await {
             return Some(path);
         }
     }
@@ -6514,6 +6563,31 @@ mod tests {
     }
 
     #[test]
+    fn ext_from_magic_rozpoznaje_naglowki() {
+        let jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, b'J', b'F', b'I', b'F'];
+        assert_eq!(ext_from_magic(&jpeg), Some("jpg"));
+        let png = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0];
+        assert_eq!(ext_from_magic(&png), Some("png"));
+        assert_eq!(ext_from_magic(b"GIF87a\x01\x00"), Some("gif"));
+        assert_eq!(ext_from_magic(b"GIF89a\x01\x00"), Some("gif"));
+        assert_eq!(ext_from_magic(b"RIFF\x24\x00\x00\x00WEBPVP8 "), Some("webp"));
+        assert_eq!(ext_from_magic(&[0x00, 0x00, 0x01, 0x00, 0x01]), Some("ico"));
+        assert!(ext_from_magic(b"").is_none());
+        assert!(ext_from_magic(&[0xFF, 0xD8]).is_none());
+        assert!(ext_from_magic(b"RIFF\x24\x00\x00\x00WAVEfmt ").is_none());
+        assert!(ext_from_magic(b"nie jest obrazem").is_none());
+        assert!(ext_from_magic(&[0x89, b'P', b'N', b'G']).is_none());
+    }
+
+    #[test]
+    fn choose_ext_woli_bajty_od_content_type() {
+        let jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
+        assert_eq!(choose_ext("png", &jpeg), "jpg");
+        assert_eq!(choose_ext("png", b"smieci"), "png");
+        assert_eq!(choose_ext("webp", b"RIFF\x24\x00\x00\x00WEBPVP8 "), "webp");
+    }
+
+    #[test]
     fn ensure_remote_url_odrzuca_http_i_obce_hosty() {
         assert!(ensure_remote_url("https://cdn.akamai.steamstatic.com/steam/apps/10/header.jpg")
             .is_ok());
@@ -6530,6 +6604,10 @@ mod tests {
         assert!(ensure_remote_url("https://cdn1.epicgames.com/spt-assets/abc/wide.png").is_ok());
         assert!(ensure_remote_url("https://img.itch.zone/aW1nLzI0MjgyMDY3.gif").is_ok());
         assert!(ensure_remote_url("https://static.itch.io/abc/cover.png").is_ok());
+        assert!(ensure_remote_url(
+            "https://launchercontent.mojang.com/v2/images/MinecraftDeepFreezeLauncher772x350.png"
+        )
+        .is_ok());
         assert!(
             ensure_remote_url("https://img.itch.zone.evil.com/cover.gif").is_err(),
             "sufiks itch.zone nie może udawać allowlisty"

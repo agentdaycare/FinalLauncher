@@ -78,6 +78,52 @@ fn spawn_appx(key: &str, aumid: &str) -> Result<(), String> {
         .map_err(|e| format!("Nie udało się uruchomić launchera {key} ({target}): {e}"))
 }
 
+/// Prefiks celu AppX (bez wielkości liter przy porównaniu).
+const APPS_FOLDER_PREFIX: &str = "shell:AppsFolder\\";
+
+/// Zwraca AUMID po prefiksie `shell:AppsFolder\` (case-insensitive),
+/// albo `None` gdy cel nim nie jest. Sam prefiks daje `Some("")`.
+fn strip_apps_folder_prefix(target: &str) -> Option<&str> {
+    let trimmed = target.trim();
+    let head = trimmed.get(..APPS_FOLDER_PREFIX.len())?;
+    if !head.eq_ignore_ascii_case(APPS_FOLDER_PREFIX) {
+        return None;
+    }
+    trimmed.get(APPS_FOLDER_PREFIX.len()..)
+}
+
+/// Czy `target` jest celem `shell:AppsFolder\<AUMID>` z niepustym AUMID.
+pub(crate) fn is_apps_folder_target(target: &str) -> bool {
+    strip_apps_folder_prefix(target)
+        .map(|aumid| !aumid.trim().is_empty())
+        .unwrap_or(false)
+}
+
+/// Start celu `shell:AppsFolder\<AUMID>` przez
+/// `explorer.exe shell:AppsFolder\<AUMID>` (bez czekania, `Stdio::null`,
+/// `CREATE_NO_WINDOW`). Waliduje prefiks (case-insensitive) i niepusty AUMID.
+/// Błąd niesie kontekst z celem.
+pub fn launch_apps_folder(target: &str) -> Result<(), String> {
+    let trimmed = target.trim();
+    let Some(aumid) = strip_apps_folder_prefix(trimmed) else {
+        return Err(format!(
+            "Nie udało się uruchomić celu „{trimmed}” — to nie jest ścieżka shell:AppsFolder\\<AUMID>"
+        ));
+    };
+    let aumid = aumid.trim();
+    if aumid.is_empty() {
+        return Err(format!(
+            "Nie udało się uruchomić celu „{trimmed}” — pusty identyfikator AppX (AUMID)"
+        ));
+    }
+    let canonical = format!("shell:AppsFolder\\{aumid}");
+    let mut cmd = Command::new("explorer.exe");
+    cmd.arg(&canonical);
+    spawn_detached(&mut cmd).map_err(|e| {
+        format!("Nie udało się uruchomić celu AppX ({canonical}): {e}")
+    })
+}
+
 /// `spawn` bez czekania i bez dziedziczonych potoków, z próbą odłączenia od joba
 /// launchera (`CREATE_BREAKAWAY_FROM_JOB`, best-effort — jak `spawn_steam_child`).
 /// Gdy job nie pozwala na breakaway, drugie podejście zostaje z samym
@@ -117,6 +163,25 @@ mod tests {
         let err = launch_launcher("nie-ma-takiego-launchera").unwrap_err();
         assert!(err.contains("nie-ma-takiego-launchera"), "{err}");
         assert!(err.contains("nie jest zainstalowany"), "{err}");
+    }
+
+    #[test]
+    fn apps_folder_walidacja_odrzuca_zle_cele() {
+        assert!(launch_apps_folder("   ").is_err());
+        assert!(launch_apps_folder(r"shell:AppsFolder\").is_err());
+        assert!(launch_apps_folder("steam://rungameid/1").is_err());
+        let err = launch_apps_folder(r"shell:AppsFolder\  ").unwrap_err();
+        assert!(err.contains("AUMID"), "{err}");
+    }
+
+    #[test]
+    fn apps_folder_predykat_case_insensitive() {
+        assert!(is_apps_folder_target(
+            r"shell:appsfolder\Microsoft.MinecraftUWP_8wekyb3d8bbwe!Game"
+        ));
+        assert!(!is_apps_folder_target(r"shell:AppsFolder\"));
+        // Nie-ASCII na początku nie może panikować przy porównaniu prefiksu.
+        assert!(!is_apps_folder_target("żółw"));
     }
 
     /// Każdy klucz z listy UI jest kanoniczny i `detect_launcher` go zna

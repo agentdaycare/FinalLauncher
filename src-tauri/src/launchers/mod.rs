@@ -14,6 +14,7 @@ pub mod gog;
 pub mod itch;
 pub mod launch;
 pub mod launcher_icons;
+pub mod minecraft;
 pub mod registry;
 pub mod steam;
 pub mod ubisoft;
@@ -79,6 +80,7 @@ fn detect_path(platform: &str) -> Option<PathBuf> {
         "ubisoft" => ubisoft::detect_path(),
         "battlenet" => detect_battlenet_path(),
         "itch" => itch::detect_path(),
+        "minecraft" => minecraft::detect_path(),
         _ => None,
     }
 }

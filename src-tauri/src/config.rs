@@ -1438,7 +1438,9 @@ fn launch_game_blocking(
             // Cel jest przycinany raz, na wejściu do dispatchu: spacje wokół
             // zapisanego celu nie mogą zmienić rozpoznania URI ani ścieżki.
             let target = launch_target.trim();
-            if is_uri_target(target) {
+            if crate::launchers::launch::is_apps_folder_target(target) {
+                crate::launchers::launch::launch_apps_folder(target)?;
+            } else if is_uri_target(target) {
                 launch_target_dispatch(target)?;
             } else if !launch_path_with_args(target)? {
                 return Err(format!("Nie znam sposobu uruchomienia gry {id}"));
@@ -1709,6 +1711,20 @@ mod tests {
         let mut covers = HashMap::new();
         covers.insert("steam:steam:730".to_string(), "stary.png".to_string());
         assert!(art_lookup(&covers, "steam", "730").is_none());
+    }
+
+    #[test]
+    fn apps_folder_predicate_rozpoznaje_cel_appx() {
+        use crate::launchers::launch::is_apps_folder_target;
+        assert!(is_apps_folder_target(
+            r"shell:AppsFolder\Microsoft.MinecraftUWP_8wekyb3d8bbwe!Game"
+        ));
+        assert!(is_apps_folder_target(
+            r"shell:appsfolder\microsoft.minecraftuwp_8wekyb3d8bbwe!game"
+        ));
+        assert!(!is_apps_folder_target("steam://rungameid/1"));
+        assert!(!is_apps_folder_target(r"shell:AppsFolder\"));
+        assert!(!is_apps_folder_target(r"C:\Games\gra\game.exe"));
     }
 
     #[test]

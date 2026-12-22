@@ -3,6 +3,15 @@
 Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 Każda nowa wersja instalatora = nowy wpis na górze. Wpis piszemy z perspektywy użytkownika, nie commita.
 
+## [0.1.43] — 2026-12-22
+
+### Dodane
+- **Wykrywanie Minecraft (Java Edition).** Zainstalowana gra z Minecraft Launchera pojawia się w bibliotece jako kafel „Minecraft” (jeden, niezależnie od liczby pobranych wersji); „Graj” otwiera Minecraft Launcher. Niedokończone wersje (bez pliku gry) są pomijane.
+- **Wykrywanie Minecraft for Windows (Bedrock).** Zainstalowana gra ze Sklepu Microsoft (wersja próbna też) pojawia się jako kafel „Minecraft for Windows”; „Graj” uruchamia ją bezpośrednio. Java i Bedrock to dwa osobne kafle.
+
+### Zmienione
+- **Ikona aktualizacji na górnym pasku.** Gdy jest nowsza wersja FinalLauncher, obok przycisku „Ustawienia” pojawia się przycisk „Aktualizacja” z wersją — jedno kliknięcie pobiera i instaluje aktualizację z podglądem postępu. Zastępuje dotychczasowy pasek powiadomienia.
+
 ## [0.1.42] — 2026-12-22
 
 ### Zmienione
