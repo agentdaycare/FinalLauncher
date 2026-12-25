@@ -1427,6 +1427,21 @@ fn launch_game_blocking(
     // ominąłby klienta (gra bez działającego Steam/konta), więc jest tu pomijany.
     if is_steam_game {
         launch_target_dispatch(launch_target)?;
+    } else if prefer_epic_uri(id, launch_target) {
+        // Epic z pełnym adresem z `.url` (np. Fortnite): start przez klienta Epic.
+        // Bezpośredni `FortniteBootstrapper.exe` kończy się bez uruchomienia gry —
+        // URI przekazuje start klientowi (logowanie, aktualizacje). Gdy URI
+        // zawiedzie, zostaje dawna ścieżka bezpośredniego `.exe`.
+        if let Err(uri_err) = launch_target_dispatch(launch_target) {
+            let exe_target = exe_path.map(str::trim).filter(|exe| !exe.is_empty());
+            let launched = match exe_target {
+                Some(exe) if Path::new(exe).is_file() => launch_direct(Path::new(exe)),
+                _ => false,
+            };
+            if !launched {
+                return Err(uri_err);
+            }
+        }
     } else {
         let exe_target = exe_path.map(str::trim).filter(|exe| !exe.is_empty());
         let launched = match exe_target {
@@ -1569,6 +1584,20 @@ fn split_target_and_args(target: &str) -> Option<(String, Vec<String>)> {
         exe.to_string(),
         rest.split_whitespace().map(str::to_string).collect(),
     ))
+}
+
+/// Czy grę Epic uruchamiać przez URI klienta Epic zamiast bezpośrednio `.exe`?
+///
+/// Tylko pełny adres pochodzący ze skrótu `.url` — trzyczęściowy
+/// `Namespace:CatalogItem:AppName`, w którym separatory są zakodowane jako
+/// `%3A` (np. `com.epicgames.launcher://apps/fn%3A4fe75…%3AFortnite?action=launch`).
+/// Awaryjny adres z samą nazwą `app_name` nie jest gwarantowany dla klienta Epic,
+/// więc dla niego zostaje bezpośredni `.exe`.
+fn prefer_epic_uri(id: &str, launch_target: &str) -> bool {
+    let target = launch_target.trim().to_ascii_lowercase();
+    id.trim().starts_with("epic:")
+        && target.starts_with("com.epicgames.launcher://")
+        && target.contains("%3a")
 }
 
 /// Czy cel ma postać `<scheme>://…`? Schemat: litera, potem litery/cyfry/`+.-`.
@@ -1735,6 +1764,19 @@ mod tests {
         assert!(uri_target_is_safe(uri));
         // Ścieżka pliku z `&`/`%` nadal odrzucana jako argument (jeden token).
         assert!(!launch_target_is_safe(r"C:\Games\A&B\game%20.exe"));
+    }
+
+    #[test]
+    fn epic_start_preferuje_pelne_uri_ze_skrotu() {
+        // Fortnite: adres z `Fortnite.url` (trzyczęściowy, `%3A`) → start przez klienta Epic.
+        let fortnite = "com.epicgames.launcher://apps/fn%3A4fe75bbc5a674f4f9b356b5c90567da5%3AFortnite?action=launch&silent=true";
+        assert!(prefer_epic_uri("epic:FortniteReleaseBuilds", fortnite));
+        // Awaryjny adres z samą nazwą `app_name` — zostaje bezpośredni `.exe`.
+        let fallback = "com.epicgames.launcher://apps/FortniteReleaseBuilds?action=launch&silent=true";
+        assert!(!prefer_epic_uri("epic:FortniteReleaseBuilds", fallback));
+        // Inne platformy / bez prefiksu epic: — bez zmian.
+        assert!(!prefer_epic_uri("gog:123", fortnite));
+        assert!(!prefer_epic_uri("epic:abc", r"C:\Games\gra.exe"));
     }
 
     #[test]

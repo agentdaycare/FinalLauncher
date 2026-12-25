@@ -3,6 +3,12 @@
 Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 Każda nowa wersja instalatora = nowy wpis na górze. Wpis piszemy z perspektywy użytkownika, nie commita.
 
+## [0.1.47] — 2026-12-25
+
+### Poprawione
+- **Fortnite nie chciał się uruchomić z FinalLaunchera.** Sam plik `FortniteBootstrapper.exe` nie startuje gry, gdy zostanie uruchomiony bezpośrednio. FinalLauncher uruchamia teraz gry Epic z pełnym adresem ze skrótu przez klienta Epic (`com.epicgames.launcher://apps/…?action=launch`), a dopiero gdy to zawiedzie — bezpośrednio plik gry.
+- **Kafelek Discord (aplikacja z Epic) nie dostaje już złej okładki.** Dla aplikacji instalowanych przez Epic jako AppProxy (katalog z `AppProxy.ini`, np. Discord) FinalLauncher nie pobiera automatycznie grafik ze SteamGridDB — kafelek korzysta z lokalnej ikony albo z ręcznie ustawionej okładki.
+
 ## [0.1.46] — 2026-12-25
 
 ### Poprawione

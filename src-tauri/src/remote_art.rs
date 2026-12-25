@@ -13,7 +13,7 @@
 //! [`steam_appid`]: crate::artwork::steam_appid
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -24,7 +24,7 @@ use tauri::Emitter;
 use crate::artwork::{self, ArtKind};
 use crate::config;
 use crate::error::AppError;
-use crate::models::Game;
+use crate::models::{Game, Platform};
 
 /// Twardy odstęp między requestami do API SteamGridDB.
 const THROTTLE_MS: u64 = 1500;
@@ -190,7 +190,7 @@ async fn run_job(app: tauri::AppHandle, preloaded: Option<Vec<Game>>) {
             .filter(|kind| !art_present(platform, &game.id, *kind))
             .collect();
 
-        if wanted.is_empty() || negative.contains_key(&key) {
+        if wanted.is_empty() || negative.contains_key(&key) || is_epic_app_proxy(game) {
             skipped += 1;
             done += 1;
             emit_progress(&app, done, total, found, skipped, failed);
@@ -457,6 +457,21 @@ fn user_has_art(
         .unwrap_or(false)
 }
 
+/// Czy gra to aplikacja z Epic AppProxy (np. Discord instalowany przez Epic)?
+///
+/// Epic zapisuje takie aplikacje jako katalog z `AppProxy.ini` + `AppProxy.exe`
+/// i `.egstore`. SGDB szuka ich po nazwie („Discord”) i trafia w cudzą grę o tej
+/// nazwie, więc automatyczne grafiki sieciowe dla AppProxy pomijamy — kafelek
+/// korzysta z lokalnej ikony (`AppProxy.ico`) albo ręcznie ustawionej okładki.
+fn is_epic_app_proxy(game: &Game) -> bool {
+    game.platform == Platform::Epic
+        && game
+            .install_dir
+            .as_deref()
+            .map(|dir| Path::new(dir).join("AppProxy.ini").is_file())
+            .unwrap_or(false)
+}
+
 /// Klucz map biblioteki: `"{platform}:{id}"` (bez dublowania prefiksu).
 fn game_key(platform: &str, id: &str) -> String {
     config::art_key(platform, id)
@@ -627,5 +642,31 @@ mod tests {
         let miss = "SteamGridDB nie zna gry \"Nie Ma Takiej\".";
         assert_eq!(resolve_error(miss), ResolveOutcome::NotFound);
         assert!(caches_no_match(resolve_error(miss)));
+    }
+
+    #[test]
+    fn epic_appproxy_nie_dostaje_grafik_z_sgdb() {
+        let base = std::env::temp_dir().join(format!("fl_appproxy_test_{}", std::process::id()));
+        let dir = base.join("Discord");
+        std::fs::create_dir_all(&dir).unwrap();
+        let game = Game {
+            id: "epic:6fbbc".to_string(),
+            name: "Discord".to_string(),
+            platform: Platform::Epic,
+            install_dir: Some(dir.to_string_lossy().into_owned()),
+            launch_target: String::new(),
+            last_owner: None,
+            exe_path: None,
+            cover: None,
+        };
+        // Zwykły folder gry Epic (bez AppProxy.ini) nie jest AppProxy.
+        assert!(!is_epic_app_proxy(&game));
+        std::fs::write(dir.join("AppProxy.ini"), "[Setup]\n").unwrap();
+        assert!(is_epic_app_proxy(&game));
+        // Ta sama nazwa na innej platformie — nie dotyczy.
+        let mut other = game.clone();
+        other.platform = Platform::Steam;
+        assert!(!is_epic_app_proxy(&other));
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
