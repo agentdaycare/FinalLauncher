@@ -1,6 +1,6 @@
 # FinalLauncher
 
-**One launcher for all your games on Windows.** FinalLauncher gathers the games from your installed launchers (Steam, Epic Games, EA, GOG, Battle.net, Ubisoft, Amazon Games, itch.io, Rockstar, Xbox, Minecraft, Paradox and more) into one clean library. It shows covers and icons, launches any game with a single click, and keeps a handy dock floating on top of the game you are playing.
+**One launcher for all your games on Windows.** FinalLauncher gathers the games from your installed launchers (Steam, Epic Games, EA, GOG, Battle.net, Ubisoft, Amazon Games, itch.io, Rockstar, Xbox, Minecraft, Paradox and more) into one clean library. It shows covers and icons, launches any game with a single click, and keeps a handy dock floating above your other windows (it hides automatically while a game is in fullscreen).
 
 Built with Tauri v2 (Rust) + React + TypeScript + Tailwind CSS. Per-user NSIS installer — no administrator rights needed.
 
@@ -36,7 +36,7 @@ Good to know:
 
 ### The dock
 
-The dock is FinalLauncher's signature feature. Close the main window with **×** and instead of quitting, the app turns into a compact floating capsule of game icons that stays **on top of any window — including the game you are running**.
+The dock is FinalLauncher's signature feature. Close the main window with **×** and instead of quitting, the app turns into a compact floating capsule of game icons that stays **on top of your other windows** — it automatically hides when a game goes fullscreen, so it never covers your gameplay.
 
 - **No more Alt+Tab:** launch another game, bring FinalLauncher back or switch what you play without leaving the game.
 - **Pin it anywhere:** attach it to the top, bottom, left or right edge of the screen, or drag it off the edge and let it float wherever you want.
@@ -108,7 +108,7 @@ Dobrze wiedzieć:
 
 ### Dock
 
-Dock to znak rozpoznawczy FinalLaunchera. Zamknij okno główne przyciskiem **×**, a zamiast zamykać aplikację zmieni się ona w kompaktową, pływającą kapsułę z ikonami gier, która zostaje **na wierzchu każdego okna — także uruchomionej gry**.
+Dock to znak rozpoznawczy FinalLaunchera. Zamknij okno główne przyciskiem **×**, a zamiast zamykać aplikację zmieni się ona w kompaktową, pływającą kapsułę z ikonami gier, która zostaje **na wierzchu innych okien** — automatycznie chowa się, gdy gra działa na pełnym ekranie, więc nigdy nie zasłania rozgrywki.
 
 - **Koniec z Alt+Tabem:** uruchom kolejną grę, przywołaj FinalLauncher albo przełącz to, w co grasz, bez wychodzenia z gry.
 - **Przypnij gdzie chcesz:** do górnej, dolnej, lewej albo prawej krawędzi ekranu; oderwij od krawędzi i przeciągnij w dowolne miejsce, żeby swobodnie pływał.
