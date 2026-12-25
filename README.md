@@ -38,7 +38,7 @@ Good to know:
 
 The dock is FinalLauncher's signature feature. Close the main window with **×** and instead of quitting, the app turns into a compact floating capsule of game icons that stays **on top of your other windows** — it automatically hides when a game goes fullscreen, so it never covers your gameplay.
 
-- **No more Alt+Tab:** launch another game, bring FinalLauncher back or switch what you play without leaving the game.
+- **Stays out of your way:** the dock hides itself automatically while a game is fullscreen and comes back as soon as you return to your desktop.
 - **Pin it anywhere:** attach it to the top, bottom, left or right edge of the screen, or drag it off the edge and let it float wherever you want.
 - **Fits any library:** if there are more games than fit in the capsule, scroll or use the arrows to cycle through them.
 - **Search and settings built in:** find a game straight from the dock and open the dock's own settings popup without opening the full window.
@@ -50,7 +50,7 @@ The dock is FinalLauncher's signature feature. Close the main window with **×**
 - Automatic artwork: covers, icons and backgrounds (local game files, Steam CDN, SteamGridDB and more), with the option to set your own images.
 - One-click launch, recently played, search, launcher filters and a configurable grid.
 - **Steam account switcher:** switch between Steam accounts with one click from the account switcher menu (Steam restarts on the chosen account), and **assign a specific Steam account to a game — launching that game switches the account automatically.**
-- Themes: colour palettes, background styles and intensities, dock size/edge/behaviour.
+- Themes: colour palettes, background styles and intensities, dock size and behaviour.
 - Interface in **Polish and English**.
 
 ### Build from source
@@ -73,7 +73,7 @@ cd src-tauri; $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"; cargo check; 
 Version bump (all manifests + warning if `CHANGELOG.md` has no entry):
 
 ```powershell
-powershell -NoProfile -File scripts\bump-version.ps1 -Version 0.1.39
+powershell -NoProfile -File scripts\bump-version.ps1 -Version 0.1.44
 ```
 
 ---
@@ -110,7 +110,7 @@ Dobrze wiedzieć:
 
 Dock to znak rozpoznawczy FinalLaunchera. Zamknij okno główne przyciskiem **×**, a zamiast zamykać aplikację zmieni się ona w kompaktową, pływającą kapsułę z ikonami gier, która zostaje **na wierzchu innych okien** — automatycznie chowa się, gdy gra działa na pełnym ekranie, więc nigdy nie zasłania rozgrywki.
 
-- **Koniec z Alt+Tabem:** uruchom kolejną grę, przywołaj FinalLauncher albo przełącz to, w co grasz, bez wychodzenia z gry.
+- **Nie przeszkadza w grze:** dock automatycznie chowa się, gdy gra działa na pełnym ekranie, i wraca, gdy wrócisz do pulpitu.
 - **Przypnij gdzie chcesz:** do górnej, dolnej, lewej albo prawej krawędzi ekranu; oderwij od krawędzi i przeciągnij w dowolne miejsce, żeby swobodnie pływał.
 - **Pomieści każdą bibliotekę:** jeśli gier jest więcej niż mieści się w kapsule, przewijaj ją kółkiem albo strzałkami.
 - **Wyszukiwanie i ustawienia pod ręką:** znajdź grę prosto z docka i otwórz jego własne ustawienia bez otwierania pełnego okna.
@@ -122,7 +122,7 @@ Dock to znak rozpoznawczy FinalLaunchera. Zamknij okno główne przyciskiem **×
 - Automatyczne grafiki: okładki, ikony i tła (z plików gry, Steam CDN, SteamGridDB i innych), z możliwością ustawienia własnych obrazów.
 - Uruchamianie jednym kliknięciem, ostatnio grane, wyszukiwanie, filtry launcherów i konfigurowalna siatka.
 - **Przełącznik kont Steam:** jednym kliknięciem w menu przełączania zmieniasz aktywne konto Steam (Steam restartuje się na wybrane konto) oraz **przypisujesz konkretne konto Steam do gry — uruchomienie tej gry automatycznie przełącza konto.**
-- Motywy: palety kolorów, typy i intensywność tła, rozmiar/krawędź/zachowanie docka.
+- Motywy: palety kolorów, typy i intensywność tła, rozmiar i zachowanie docka.
 - Interfejs po **polsku i angielsku**.
 
 ### Budowa ze źródeł
@@ -145,7 +145,7 @@ cd src-tauri; $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"; cargo check; 
 Podbicie wersji (wszystkie manifesty + ostrzeżenie o braku wpisu w `CHANGELOG.md`):
 
 ```powershell
-powershell -NoProfile -File scripts\bump-version.ps1 -Version 0.1.39
+powershell -NoProfile -File scripts\bump-version.ps1 -Version 0.1.44
 ```
 
 ---
