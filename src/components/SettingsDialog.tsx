@@ -32,7 +32,6 @@ import {
   setIgdbClientId,
   setIgdbClientSecret,
   setSteamgriddbApiKey,
-  type DockEdge,
   type DockScroll,
   type UiBackdropPattern,
 } from "../lib/settings";
@@ -179,8 +178,6 @@ function BackdropPatternChip({
   );
 }
 
-/** Krawędź docka — kolejność segmentów i klucze i18n. */
-const EDGES: readonly DockEdge[] = ["top", "bottom", "left", "right", "floating"];
 const SCROLL_MODES: readonly DockScroll[] = ["arrows", "scroll", "both"];
 
 /** Tekst wskaźnika auto-pobierania grafik ("" = linia pusta, zarezerwowana). */
@@ -423,7 +420,6 @@ export default function SettingsDialog({
     setDockScale,
     setIdleOpacity,
     setActiveOpacity,
-    setEdge,
     setDockScroll,
     setRemoteArtAuto,
     setArtWebSources,
@@ -1214,7 +1210,8 @@ export default function SettingsDialog({
               </section>
           )}
 
-          {/* Kategoria: Dock (slots / dock_scale / *_opacity / edge / dock_scroll).
+          {/* Kategoria: Dock (slots / dock_scale / *_opacity / dock_scroll).
+              Krawędź nie jest opcją — dock sam przyciąga się do krawędzi przy przeciąganiu.
               Ta sama treść w oknie głównym i w popupie docka (`scope="dock"`).
               T4 (2026-12-11): jedna kolumna (`flex flex-col gap-2`) zarówno
               w oknie głównym, jak i w popupie docka (`scope="dock"`), bez
@@ -1284,32 +1281,6 @@ export default function SettingsDialog({
                     onChange={setActiveOpacity}
                     compact
                   />
-                  {/* Krawędź: 5 segmentów w jednym rzędzie */}
-                  <div className="flex flex-col gap-1.5">
-                    <span className="pl-0.5 text-sm font-medium text-ink">
-                      {t("settings.dock.edge")}
-                    </span>
-                    <div
-                      role="group"
-                      aria-label={t("settings.dock.edge")}
-                      className="flex gap-1.5"
-                    >
-                      {EDGES.map((e) => (
-                        <button
-                          key={e}
-                          type="button"
-                          aria-pressed={settings.edge === e}
-                          onClick={() => setEdge(e)}
-                          className={
-                            "flex-1 rounded-md border px-1 py-1.5 text-xs transition-colors " +
-                            segmentClass(settings.edge === e)
-                          }
-                        >
-                          {t(`settings.dock.edge.${e}`)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
                   {/* Sposób przewijania karuzeli: 3 segmenty (strzałki / kółko / oba) */}
                   <div className="flex flex-col gap-1.5">
                     <span className="pl-0.5 text-sm font-medium text-ink">

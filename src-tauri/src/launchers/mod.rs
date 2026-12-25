@@ -167,10 +167,13 @@ fn score_exe(name: &str, dir_name: &str, depth: u8) -> i32 {
     let mut score: i32 = 0;
     let mut hit_dir_name = false;
     if !dir_norm.is_empty() {
+        // Nazwa exe może być też krótszą formą nazwy katalogu (np. katalog
+        // „The Witcher 3”, plik `witcher3.exe` w `bin\x64_dx12`).
+        let name_in_dir = name_norm.len() >= 3 && dir_norm.contains(name_norm.as_str());
         if name_norm == dir_norm {
             score += 100;
             hit_dir_name = true;
-        } else if name_norm.contains(dir_norm.as_str()) {
+        } else if name_norm.contains(dir_norm.as_str()) || name_in_dir {
             score += 60;
             hit_dir_name = true;
         }
@@ -333,7 +336,26 @@ pub(crate) fn find_main_exe(install_dir: &Path) -> Option<String> {
         }
     }
 
-    pick_best(candidates)
+    let found = pick_best(candidates);
+    if found.is_some() {
+        return found;
+    }
+
+    // Ostatnia deska: `<dir>\bin\x64*\*.exe` (The Witcher 3 Remastered ma w root
+    // tylko `REDprelauncher.exe` z ujemną punktacją, a `witcher3.exe` leży
+    // w `bin\x64_dx12`). Skanujemy dopiero, gdy wcześniejsze lokalizacje nic nie dały.
+    let mut nested: Vec<ExeCandidate> = Vec::new();
+    let mut nested_visited: usize = 0;
+    for arch in ["x64", "x64_dx11", "x64_dx12"] {
+        scan_dir_exes(
+            &install_dir.join("bin").join(arch),
+            2,
+            &dir_norm,
+            &mut nested,
+            &mut nested_visited,
+        );
+    }
+    pick_best(nested)
 }
 
 #[cfg(test)]
@@ -415,6 +437,32 @@ mod tests {
         let exe = binaries.join("Aion2-Win64-Shipping.exe");
         std::fs::write(&exe, b"fake").unwrap();
         std::fs::write(install.join("Setup.exe"), b"fake").unwrap();
+
+        let found = find_main_exe(&install);
+        assert_eq!(found.as_deref(), Some(exe.to_str().unwrap()));
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// The Witcher 3 Remastered: root ma tylko `REDprelauncher.exe` (ujemna
+    /// punktacja), a `witcher3.exe` siedzi w `bin\x64_dx12`.
+    #[test]
+    fn witcher3_finds_exe_in_bin_x64_dx12() {
+        let base = std::env::temp_dir().join(format!(
+            "fl_witcher3_test_{}_{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let install = base.join("The Witcher 3");
+        let bin = install.join("bin").join("x64_dx12");
+        std::fs::create_dir_all(&bin).unwrap();
+
+        let exe = bin.join("witcher3.exe");
+        std::fs::write(&exe, b"fake").unwrap();
+        std::fs::write(install.join("REDprelauncher.exe"), b"fake").unwrap();
 
         let found = find_main_exe(&install);
         assert_eq!(found.as_deref(), Some(exe.to_str().unwrap()));

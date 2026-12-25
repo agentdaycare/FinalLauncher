@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 Każda nowa wersja instalatora = nowy wpis na górze. Wpis piszemy z perspektywy użytkownika, nie commita.
 
+## [0.1.44] — 2026-12-25
+
+### Poprawione
+- **Ikona gry The Witcher 3: Wild Hunt — Remastered.** Gra ma teraz właściwą ikonę na docku i w bibliotece zamiast inicjałów „TW” — FinalLauncher odnajduje plik gry także w podkatalogach `bin\x64`, `bin\x64_dx11` i `bin\x64_dx12`.
+
+### Zmienione
+- **Ustawienia docka bez wyboru krawędzi.** Zniknęła opcja „Krawędź” (Góra/Dół/Lewo/Prawo/Swobodny) — dock sam przyciąga się do krawędzi ekranu tam, gdzie go przeciągniesz.
+
 ## [0.1.43] — 2026-12-22
 
 ### Dodane
