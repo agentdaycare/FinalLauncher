@@ -3,6 +3,11 @@
 Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 Każda nowa wersja instalatora = nowy wpis na górze. Wpis piszemy z perspektywy użytkownika, nie commita.
 
+## [0.1.45] — 2026-12-25
+
+### Poprawione
+- **Fortnite znikał po aktualizacji Epic Games Launcher.** Nowy launcher Epic nie zapisuje już manifestów `.item` z listą gier, a Fortnite w niestandardowej bibliotece (`C:\EpicGames\Fortnite`) ma tylko `.egstore`. FinalLauncher dodatkowo czyta listę instalacji Epic (`LauncherInstalled.dat`) i odnajduje gry w bibliotekach użytkownika, także poza domyślnymi ścieżkami.
+
 ## [0.1.44] — 2026-12-25
 
 ### Poprawione

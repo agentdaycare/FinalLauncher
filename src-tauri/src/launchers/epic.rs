@@ -373,6 +373,48 @@ fn parse_manifest_meta(data: &[u8]) -> Option<ManifestMeta> {
     parse_binary_manifest_meta(data).or_else(|| parse_json_manifest_meta(data))
 }
 
+/// Lista zainstalowanych aplikacji Epic (`LauncherInstalled.dat`).
+#[derive(Debug, Deserialize)]
+struct LauncherInstalled {
+    #[serde(rename = "InstallationList", default)]
+    installation_list: Vec<LauncherInstalledEntry>,
+}
+
+#[derive(Debug, Deserialize)]
+struct LauncherInstalledEntry {
+    #[serde(rename = "InstallLocation")]
+    install_location: Option<String>,
+}
+
+/// Korzenie bibliotek Epic z `LauncherInstalled.dat`: dla każdej instalacji
+/// bierzemy katalog nadrzędny katalogu gry (np. `C:\EpicGames\Fortnite` →
+/// `C:\EpicGames`), bo leżą tam też inne gry z `.egstore`.
+fn library_roots_from_launcher_installed(data: &[u8]) -> Vec<PathBuf> {
+    let Ok(parsed) = serde_json::from_slice::<LauncherInstalled>(data) else {
+        return Vec::new();
+    };
+    let mut out: Vec<PathBuf> = Vec::new();
+    for entry in parsed.installation_list {
+        let Some(location) = entry.install_location else {
+            continue;
+        };
+        let location = location.trim();
+        if location.is_empty() {
+            continue;
+        }
+        let Some(parent) = Path::new(location).parent() else {
+            continue;
+        };
+        if parent.as_os_str().is_empty() {
+            continue;
+        }
+        out.push(parent.to_path_buf());
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
 /// Korzenie bibliotek Epic z katalogami gier `.egstore`.
 fn egstore_library_roots() -> Vec<PathBuf> {
     let mut roots = Vec::new();
@@ -383,6 +425,21 @@ fn egstore_library_roots() -> Vec<PathBuf> {
             }
         }
     }
+    // Nowy Epic Games Launcher (2026) nie zapisuje już manifestów `.item`
+    // w `ProgramData\Epic\EpicGamesLauncher\Data\Manifests`, a gry z bibliotek
+    // użytkownika (np. `C:\EpicGames\Fortnite`) mają tylko `.egstore`.
+    // Pełne ścieżki instalacji są w `LauncherInstalled.dat`.
+    if let Ok(program_data) = std::env::var("ProgramData") {
+        let dat = PathBuf::from(program_data)
+            .join("Epic")
+            .join("UnrealEngineLauncher")
+            .join("LauncherInstalled.dat");
+        if let Ok(bytes) = fs::read(&dat) {
+            roots.extend(library_roots_from_launcher_installed(&bytes));
+        }
+    }
+    roots.sort();
+    roots.dedup();
     roots
 }
 
@@ -961,5 +1018,62 @@ mod tests {
 
         let games = scan_egstore_dirs(&[lib_root], &[]);
         assert!(games.is_empty(), "EOS nie może być grą");
+    }
+
+    /// Po aktualizacji Epic (2026) manifesty `.item` zniknęły, a gry
+    /// w niestandardowych bibliotekach (np. `C:\EpicGames\Fortnite`) mają
+    /// tylko `.egstore` — korzenie bibliotek bierzemy z `LauncherInstalled.dat`.
+    #[test]
+    fn launcher_installed_daje_korzenie_bibliotek() {
+        let json = br#"{
+            "InstallationList": [
+                {"InstallLocation": "C:\\EpicGames\\Fortnite", "AppName": "Fortnite"},
+                {"InstallLocation": "C:\\EpicGames\\Fortnite", "AppName": "94bc5ec13f8f438c97fdbef3e9019e27"},
+                {"InstallLocation": "D:\\Gry\\Epic\\AlanWake2\\", "AppName": "AlanWake2"},
+                {"InstallLocation": "  ", "AppName": "puste"}
+            ]
+        }"#;
+        let roots = library_roots_from_launcher_installed(json);
+        assert_eq!(
+            roots,
+            vec![
+                PathBuf::from("C:\\EpicGames"),
+                PathBuf::from("D:\\Gry\\Epic"),
+            ]
+        );
+        assert!(library_roots_from_launcher_installed(b"nie-json").is_empty());
+    }
+
+    #[test]
+    fn egstore_w_niestandardowej_bibliotece_z_dat() {
+        let tmp = TempDir::new("egstore_custom");
+        let lib_root = tmp.0.join("EpicGames");
+        let game_dir = lib_root.join("Fortnite");
+        let egstore = game_dir.join(".egstore");
+        fs::create_dir_all(&egstore).unwrap();
+        fs::write(game_dir.join("FortniteLauncher.exe"), b"stub").unwrap();
+        let meta = build_binary_meta(
+            "FortniteReleaseBuilds",
+            false,
+            "++Fortnite",
+            "FortniteLauncher.exe",
+            "",
+            2,
+        );
+        let manifest = build_binary_manifest(&meta, 1, 18);
+        fs::write(egstore.join("1F77.manifest"), &manifest).unwrap();
+
+        let dat = format!(
+            r#"{{"InstallationList":[{{"InstallLocation":"{}"}}]}}"#,
+            game_dir.display().to_string().replace('\\', "\\\\")
+        );
+        let roots = library_roots_from_launcher_installed(dat.as_bytes());
+        assert_eq!(roots, vec![lib_root.clone()]);
+
+        let games = scan_egstore_dirs(&roots, &[]);
+        assert_eq!(games.len(), 1);
+        assert_eq!(games[0].name, "Fortnite");
+        assert_eq!(games[0].id, "epic:FortniteReleaseBuilds");
+        assert_eq!(games[0].platform, Platform::Epic);
     }
 }
