@@ -3,6 +3,11 @@
 Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 Każda nowa wersja instalatora = nowy wpis na górze. Wpis piszemy z perspektywy użytkownika, nie commita.
 
+## [0.1.46] — 2026-12-25
+
+### Poprawione
+- **Fortnite nie uruchamiał się z FinalLaunchera.** Katalog `.egstore` Fortnite zawiera kilka manifestów — FinalLauncher brał pierwszy z brzegu, wskazujący nieaktualny `FortniteLauncher.exe`. Teraz wybiera najnowszy manifest (czyli `FortniteBootstrapper.exe`), więc „Graj” znowu uruchamia grę.
+
 ## [0.1.45] — 2026-12-25
 
 ### Poprawione

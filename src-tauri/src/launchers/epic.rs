@@ -616,6 +616,13 @@ fn find_epic_shortcut<'a>(
         .or_else(|| shortcuts.iter().find(|sc| icon_matches(sc)))
 }
 
+/// Czas modyfikacji manifestu (do wyboru najnowszego); błąd → UNIX_EPOCH.
+fn manifest_mtime(path: &Path) -> std::time::SystemTime {
+    fs::metadata(path)
+        .and_then(|m| m.modified())
+        .unwrap_or(std::time::SystemTime::UNIX_EPOCH)
+}
+
 fn parse_egstore_game(dir: &Path, shortcuts: &[EpicShortcut]) -> Option<Game> {
     let egstore = dir.join(".egstore");
     let entries = fs::read_dir(&egstore).ok()?;
@@ -630,11 +637,31 @@ fn parse_egstore_game(dir: &Path, shortcuts: &[EpicShortcut]) -> Option<Game> {
                     .unwrap_or(false)
         })
         .collect();
-    manifests.sort();
-    let meta = manifests.iter().find_map(|path| {
-        let bytes = fs::read(path).ok()?;
-        parse_manifest_meta(&bytes)
-    })?;
+    // Epic zostawia w `.egstore` starsze manifesty obok bieżącego (Fortnite ma
+    // 5: najnowszy wskazuje `FortniteBootstrapper.exe`, a najstarszy — nieaktualny
+    // `FortniteLauncher.exe`, którego bezpośredni start nic nie robi). Bierzemy
+    // najnowszy manifest z niepustym `launch_exe`, a gdy takiego brak — najnowszy
+    // z niepustym `app_name`.
+    manifests.sort_by(|a, b| {
+        manifest_mtime(b)
+            .cmp(&manifest_mtime(a))
+            .then_with(|| a.cmp(b))
+    });
+    let mut parsed: Vec<ManifestMeta> = Vec::new();
+    for path in &manifests {
+        let Ok(bytes) = fs::read(path) else {
+            continue;
+        };
+        if let Some(meta) = parse_manifest_meta(&bytes) {
+            if !meta.app_name.trim().is_empty() {
+                parsed.push(meta);
+            }
+        }
+    }
+    let launchable = parsed
+        .iter()
+        .position(|meta| !meta.launch_exe.trim().is_empty());
+    let meta = &parsed[launchable.unwrap_or(0)];
 
     let app_name = meta.app_name.trim();
     if app_name.is_empty() {
@@ -1075,5 +1102,68 @@ mod tests {
         assert_eq!(games[0].name, "Fortnite");
         assert_eq!(games[0].id, "epic:FortniteReleaseBuilds");
         assert_eq!(games[0].platform, Platform::Epic);
+    }
+
+    /// Fortnite ma w `.egstore` 5 manifestów — musi wybrać najnowszy
+    /// (`FortniteBootstrapper.exe`), a nie leksykograficznie pierwszy starszy
+    /// (`FortniteLauncher.exe`, którego bezpośredni start nie uruchamia gry).
+    #[test]
+    fn egstore_wybiera_najnowszy_manifest() {
+        let tmp = TempDir::new("egstore_newest");
+        let lib_root = tmp.0.join("EpicGames");
+        let game_dir = lib_root.join("Fortnite");
+        let egstore = game_dir.join(".egstore");
+        fs::create_dir_all(&egstore).unwrap();
+        fs::write(game_dir.join("FortniteLauncher.exe"), b"old").unwrap();
+        fs::write(game_dir.join("FortniteBootstrapper.exe"), b"new").unwrap();
+
+        let old_meta = build_binary_meta(
+            "FortniteReleaseBuilds",
+            false,
+            "old",
+            "FortniteLauncher.exe",
+            "",
+            2,
+        );
+        let old = build_binary_manifest(&old_meta, 1, 18);
+        let new_meta = build_binary_meta(
+            "FortniteReleaseBuilds",
+            false,
+            "new",
+            "FortniteBootstrapper.exe",
+            "",
+            2,
+        );
+        let new = build_binary_manifest(&new_meta, 1, 18);
+
+        // Starszy plik: leksykograficznie pierwsza nazwa i starszy mtime.
+        let old_path = egstore.join("1F77.manifest");
+        let new_path = egstore.join("562A.manifest");
+        fs::write(&old_path, &old).unwrap();
+        fs::write(&new_path, &new).unwrap();
+        let old_time =
+            std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+        let new_time =
+            std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_800_000_000);
+        fs::File::options()
+            .write(true)
+            .open(&old_path)
+            .unwrap()
+            .set_modified(old_time)
+            .unwrap();
+        fs::File::options()
+            .write(true)
+            .open(&new_path)
+            .unwrap()
+            .set_modified(new_time)
+            .unwrap();
+
+        let games = scan_egstore_dirs(&[lib_root], &[]);
+        assert_eq!(games.len(), 1);
+        assert!(games[0]
+            .exe_path
+            .as_deref()
+            .unwrap_or("")
+            .ends_with("FortniteBootstrapper.exe"));
     }
 }
