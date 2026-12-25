@@ -431,11 +431,6 @@ export function setActiveOpacity(v: number): void {
   });
 }
 
-/** Krawędź ekranu docka (klucz `edge`). */
-export function setEdge(edge: DockEdge): void {
-  commit("edge", edge, { edge });
-}
-
 /** Tryb przewijania taśmy docka (klucz `dock_scroll`). */
 export function setDockScroll(mode: DockScroll): void {
   commit("dockScroll", mode, { dock_scroll: mode });
@@ -561,7 +556,6 @@ export function useSettings() {
     setDockScale,
     setIdleOpacity,
     setActiveOpacity,
-    setEdge,
     setDockScroll,
     setCoverTtlDays,
     setRemoteArtAuto,
