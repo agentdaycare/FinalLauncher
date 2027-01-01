@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { DOCK_TOOLTIP_HIDE_EVENT, dockPopupReady, hideDockTooltip } from "../../lib/api";
+import { DOCK_TOOLTIP_HIDE_EVENT, dockPopupReady } from "../../lib/api";
 import { tooltipPillClasses } from "../../lib/dockTooltipMeasure";
 import { hasTauri } from "../../lib/tauri";
 
-/** Czas wejścia/wyjścia treści (ms) — okno przezroczyste, więc animujemy tylko
+/** Czas wejścia treści (ms) — okno przezroczyste, więc animujemy tylko
  *  opacity pigułki; rozmiar okna po stronie Rusta się nie zmienia. */
 const FADE_IN_MS = 120;
+/** Czas zanikania treści (ms) — musi być równy `DOCK_TOOLTIP_FADE_OUT_MS`
+ *  w `src-tauri/src/lib.rs`, bo tyle czeka backend, zanim schowa okno. */
 const FADE_OUT_MS = 140;
 
 /**
@@ -15,22 +17,15 @@ const FADE_OUT_MS = 140;
  * Backend stawia okno 10 px od docka i wysyła event `fl:dock-tooltip` z nazwą
  * gry/przycisku — tutaj tylko renderujemy pigułkę i animujemy jej pojawienie/zanik.
  *
- * Fade-out jest sterowany eventem `fl:dock-tooltip-hide` z okna docka: treść
- * gaśnie ~140 ms, dopiero potem okno jest naprawdę chowane (`hide_dock_tooltip`).
- * Nowy tooltip w trakcie zanikania anuluje opóźnienie i wraca do pełnej opacity.
+ * Okno chowa Rust sam, 140 ms po komendzie `hide_dock_tooltip` (o ile `seq`
+ * wciąż jest aktualny), emitując `fl:dock-tooltip-hide`: renderer tylko gasi
+ * treść (opacity 1→0) i NIE woła `hide_dock_tooltip`. Nowy tooltip w trakcie
+ * zanikania po prostu wraca do pełnej opacity z nowym tytułem.
  */
 export default function DockTooltip() {
   const [title, setTitle] = useState("");
   const [shown, setShown] = useState(false);
-  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const visibleRef = useRef(false);
-
-  const cancelHide = () => {
-    if (hideTimer.current !== null) {
-      clearTimeout(hideTimer.current);
-      hideTimer.current = null;
-    }
-  };
 
   useEffect(() => {
     if (!hasTauri()) return;
@@ -46,7 +41,6 @@ export default function DockTooltip() {
       if (disposed) return;
       const next = payload?.title ?? "";
       if (!next) return;
-      cancelHide(); // nowy tooltip unieważnia trwający fade-out
       setTitle(next);
       if (visibleRef.current) {
         setShown(true);
@@ -72,15 +66,7 @@ export default function DockTooltip() {
 
     const listenHide = listen(DOCK_TOOLTIP_HIDE_EVENT, () => {
       if (disposed) return;
-      cancelHide();
       setShown(false);
-      hideTimer.current = setTimeout(() => {
-        hideTimer.current = null;
-        if (disposed) return;
-        visibleRef.current = false;
-        setTitle("");
-        void hideDockTooltip();
-      }, FADE_OUT_MS);
     })
       .then((off) => {
         track(off);
@@ -100,7 +86,6 @@ export default function DockTooltip() {
       cancelled = true;
       disposed = true;
       offs.forEach((off) => off());
-      cancelHide();
     };
   }, []);
 
@@ -109,7 +94,6 @@ export default function DockTooltip() {
   useEffect(() => {
     const onVisibility = () => {
       if (document.visibilityState !== "hidden") return;
-      cancelHide();
       visibleRef.current = false;
       setShown(false);
       setTitle("");

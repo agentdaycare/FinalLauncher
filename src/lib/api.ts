@@ -5,7 +5,6 @@
  * Adaptery mapują typy backendu (`src-tauri/src/models.rs`) na typy widoku z `data/mock.ts`.
  */
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
-import { emit } from "@tauri-apps/api/event";
 import { hasTauri } from "./tauri";
 import type { DockEdge } from "./settings";
 import type { DockMenuPayload } from "./dockMenu";
@@ -697,11 +696,14 @@ export interface DockAnchorRect {
  *  krawędzi docka); brak = wyśrodkowanie względem docka.
  *  `width` = zmierzona szerokość pigułki (logiczne px) — backend stawia okno
  *  tooltipa o tej szerokości 10 px od docka; brak = domyślna szerokość okna.
+ *  `seq` = rosnący numer żądania (show/hide); backend odrzuca starsze numery,
+ *  dzięki czemu spóźnione hide nie schowa nowszego tooltipa.
  *  Tauri v2 mapuje camelCase na snake_case parametrów komendy. */
 export async function showDockTooltip(
   title: string,
-  anchor?: DockAnchorRect,
-  width?: number,
+  anchor: DockAnchorRect | undefined,
+  width: number | undefined,
+  seq: number,
 ): Promise<void> {
   await safeInvoke<null>("show_dock_tooltip", {
     title,
@@ -709,26 +711,20 @@ export async function showDockTooltip(
     anchorY: null,
     anchor: anchor ?? null,
     width: width ?? null,
+    seq,
   });
 }
 
-/** Chowa okno tooltipa docka (opuszczenie taśmy/kapsuły, scroll, unmount). */
-export async function hideDockTooltip(): Promise<void> {
-  await safeInvoke<null>("hide_dock_tooltip");
+/** Chowa okno tooltipa docka (opuszczenie taśmy/kapsuły, scroll, unmount).
+ *  Backend najpierw emituje `fl:dock-tooltip-hide` (fade-out treści), a okno
+ *  chowa sam po 140 ms — o ile `seq` wciąż jest aktualny. */
+export async function hideDockTooltip(seq: number): Promise<void> {
+  await safeInvoke<null>("hide_dock_tooltip", { seq });
 }
 
-/** Event okna dock → tooltip: zanim okno zniknie, treść ma się wygasić.
- *  Dock nie woła `hide_dock_tooltip` bezpośrednio, żeby fade-out zdążył się
- *  odegrać (okno jest przezroczyste i nie zmienia rozmiaru). */
+/** Event backend → okno tooltipa: treść ma się wygasić, zanim Rust schowa okno
+ *  (140 ms po `hide_dock_tooltip`). Renderer go nasłuchuje, emituje go Rust. */
 export const DOCK_TOOLTIP_HIDE_EVENT = "fl:dock-tooltip-hide";
-
-/** Prosi okno tooltipa o fade-out; ono po animacji woła `hide_dock_tooltip`. */
-export function requestHideDockTooltip(): void {
-  if (!hasTauri()) return;
-  void emit(DOCK_TOOLTIP_HIDE_EVENT).catch((err) => {
-    console.warn("[api] emisja fl:dock-tooltip-hide nie powiodła się:", err);
-  });
-}
 
 /* --- Menu kontekstowe kafla docka (osobne okno `dock-menu`) ---------------- */
 

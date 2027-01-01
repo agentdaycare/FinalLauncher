@@ -18,7 +18,6 @@ import {
   layoutDock,
   closeDockSearch,
   openDockSearch,
-  requestHideDockTooltip,
   setStartMode,
   showDockMenu,
   showDockTooltip,
@@ -492,6 +491,15 @@ export default function Dock() {
   // lokalnego tooltipa DOM (przycinał się do 116 px wysokości i nie działał w pionie).
   const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tipShown = useRef(false);
+  // Rosnący numer żądania tooltipa (show i hide) — backend odrzuca starsze,
+  // żeby spóźnione hide/show nie wygrało z nowszym stanem. Start od zegara
+  // (`Date.now`), żeby po przeładowaniu okna docka (HMR / reload WebView)
+  // numer dalej rósł względem stanu zapamiętanego w backendzie.
+  const tipSeq = useRef(0);
+  const nextTipSeq = () => {
+    tipSeq.current = Math.max(tipSeq.current + 1, Date.now());
+    return tipSeq.current;
+  };
 
   // Karuzela taśmy (port legacy): pozycja kafla wynika z indeksu `(index + j) % len`,
   // a krok to jedna CSS transition na `transform` (bez rAF). `slotCount` = ile kafli
@@ -780,8 +788,11 @@ export default function Dock() {
     };
   }, [gamesRev]);
 
-  // Kafelki: przypięte = priorytet (nie filtr) → reszta biblioteki wg "ostatnio
-  // grane". Ukryte i duplikaty odpadają.
+  // Kafelki: przypięte = priorytet (nie filtr, kolejność z `library.pinned`),
+  // reszta biblioteki **alfabetycznie** (2027-01-01: wcześniej wg „ostatnio
+  // grane", przez co uruchomiona gra wskakiwała na początek taśmy). Kolejność
+  // nie zależy od `last_played`, więc ikony nie zmieniają pozycji po starcie
+  // gry. Ukryte i duplikaty odpadają.
   // Lista NIE jest obcinana do `slots`: `slots` wyznacza tylko widoczne okno
   // taśmy (pojemność kapsuły), a karuzela obraca się po całej reszcie biblioteki
   // (strzałki i kółko kręcą nią modulo, niezależnie od liczby widocznych slotów).
@@ -790,8 +801,9 @@ export default function Dock() {
     const toGames = (ids: string[]) =>
       ids.map((id) => byId.get(id)).filter((g): g is Game => g !== undefined);
     const pinnedGames = toGames(library.pinned);
-    // Priorytet: wyłącznie piny; gdy ich brak — czysta lista "ostatnio grane".
-    const recent = sortGames(allGames, "last_played", library.last_played);
+    // Reszta alfabetycznie (localeCompare z `sortGames`); piny zostają na czele
+    // w kolejności przeciągania z `library.pinned`.
+    const recent = sortGames(allGames, "name_asc", library.last_played);
     if (pinnedGames.length === 0) return recent;
     // Piny to jawna decyzja użytkownika — zostają nawet po ukryciu w siatce.
     const pinnedIds = new Set(pinnedGames.map((g) => g.id));
@@ -1127,7 +1139,8 @@ export default function Dock() {
   const dragGame = dragView ? (allGames.find((g) => g.id === dragView.id) ?? null) : null;
   const ghostPx = TILE_BASE * k * GHOST_SCALE;
 
-  /** Wygasza tooltip (fade-out w oknie `dock-tooltip`) i anuluje oczekujące opóźnienie. */
+  /** Wygasza tooltip (backend sam emituje fade-out i chowa okno po 140 ms)
+   *  i anuluje oczekujące opóźnienie. */
   const hideTip = useCallback(() => {
     if (tipTimer.current !== null) {
       clearTimeout(tipTimer.current);
@@ -1135,7 +1148,7 @@ export default function Dock() {
     }
     if (!tipShown.current) return;
     tipShown.current = false;
-    requestHideDockTooltip();
+    void hideDockTooltip(nextTipSeq());
   }, []);
 
   /* --- Przeciąganie okna docka (pointer-events, bez drag-region) ------------ */
@@ -1693,7 +1706,7 @@ export default function Dock() {
     if (!title || !el) {
       if (tipShown.current) {
         tipShown.current = false;
-        requestHideDockTooltip();
+        void hideDockTooltip(nextTipSeq());
       }
       return;
     }
@@ -1707,6 +1720,7 @@ export default function Dock() {
         title,
         { x: r.left, y: r.top, width: r.width, height: r.height },
         measureTooltipWidth(title),
+        nextTipSeq(),
       );
     }, TIP_DELAY);
   }, []);
@@ -1739,7 +1753,7 @@ export default function Dock() {
     () => () => {
       if (tipTimer.current !== null) clearTimeout(tipTimer.current);
       tipShown.current = false;
-      void hideDockTooltip();
+      void hideDockTooltip(nextTipSeq());
     },
     [],
   );

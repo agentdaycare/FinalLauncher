@@ -412,7 +412,10 @@ export default function GameGrid({
           style={
             virtual.scrollbarGap > 0 ? { paddingRight: virtual.scrollbarGap } : undefined
           }
-          className="scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
+          // `pt-1` (4 px): zapas u góry na hover kafla (`translateY(-2px)`) i obwódkę
+          // fokusa (outline 2 px + offset 2 px) — bez tego pierwszy rząd był ucinany
+          // górną krawędzią kontenera przy `scrollTop = 0` (2027-01-01).
+          className="scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden pt-1"
         >
           <div
             ref={virtual.gridRef}

@@ -104,6 +104,40 @@ const DOCK_POPUP_REAP_DELAY_MS: u64 = 120_000;
 static DOCK_SEARCH_REAP_GEN: AtomicU64 = AtomicU64::new(0);
 static DOCK_MENU_REAP_GEN: AtomicU64 = AtomicU64::new(0);
 
+/// Czas (ms) animacji znikania tooltipa docka — po nim backend sam chowa okno.
+/// Musi się zgadzać z `FADE_OUT_MS` w `src/components/dock/DockTooltip.tsx`.
+const DOCK_TOOLTIP_FADE_OUT_MS: u64 = 140;
+
+/// Ostatni zaakceptowany numer `seq` żądań tooltipa (`show`/`hide` z docka).
+/// Kolejność wywołań async w Rust nie musi równać się kolejności z docka
+/// (np. `hide` wyprzedza `show`), więc wygrywa najnowszy `seq` — starsze
+/// żądania są odrzucane albo unieważniane w locie.
+static DOCK_TOOLTIP_SEQ: AtomicU64 = AtomicU64::new(0);
+
+/// Akceptuje `seq` tylko gdy jest nowszy od ostatniego zaakceptowanego.
+fn accept_tooltip_seq(seq: u64) -> bool {
+    let mut current = DOCK_TOOLTIP_SEQ.load(Ordering::SeqCst);
+    loop {
+        if seq <= current {
+            return false;
+        }
+        match DOCK_TOOLTIP_SEQ.compare_exchange(
+            current,
+            seq,
+            Ordering::SeqCst,
+            Ordering::SeqCst,
+        ) {
+            Ok(_) => return true,
+            Err(actual) => current = actual,
+        }
+    }
+}
+
+/// Czy `seq` nadal jest najnowszym żądaniem tooltipa.
+fn tooltip_seq_is_current(seq: u64) -> bool {
+    DOCK_TOOLTIP_SEQ.load(Ordering::SeqCst) == seq
+}
+
 /// Kotwica ostatniego `show_dock_menu` (prostokąt kafla w logicznych pikselach
 /// okna docka). Bez niej `resize_dock_menu` nie potrafiłby przeliczyć pozycji
 /// po zmianie wysokości treści (rozwinięcie podmenu Steam).
@@ -117,6 +151,7 @@ struct PendingTooltip {
     anchor_y: Option<f64>,
     anchor: Option<dock::TooltipAnchor>,
     width: Option<f64>,
+    seq: u64,
 }
 
 /// Parametry odroczonego pokazania menu docka (wraz z payloadem gry, który
@@ -945,19 +980,16 @@ pub(crate) fn apply_start_mode(app: &tauri::AppHandle, is_dock: bool) -> Result<
         if let Err(e) = dock.emit("fl:dock-search-closed", serde_json::json!({})) {
             log::error!("[dock] Nie udało się wysłać zdarzenia zamknięcia wyszukiwania: {e}");
         }
-        if let Some(tooltip) = app.get_webview_window("dock-tooltip") {
-            hide_tooltip_raw(&tooltip).map_err(|e| e.to_string())?;
-        }
+        close_dock_tooltip(app)?;
         destroy_dock_popup(app, "dock-search")?;
         destroy_dock_popup(app, "dock-menu")?;
-        // Bufor żądań sprzed gotowości popupów też trzeba wyczyścić (m.in.
-        // tooltip; search/menu wyczyścił już destroy_dock_popup) — inaczej
+        // Bufor żądań sprzed gotowości popupów też trzeba wyczyścić (tooltip
+        // wyczyścił `close_dock_tooltip`, search/menu — `destroy_dock_popup`) — inaczej
         // popup w trakcie ładowania po `dock_popup_ready` pokazałby się już w
         // trybie aplikacji (a `open_dock_search` dodatkowo przełączyłby tryb
         // startu z powrotem na dock). W gałęzi `is_dock` bufor zostaje nietknięty,
         // więc start w trybie dock działa jak dotąd.
         set_pending_search(false);
-        set_pending_tooltip(None);
         set_pending_menu(None);
         let main = ensure_main_window(app)?;
         show_main_when_ready(app, &main)
@@ -2168,10 +2200,15 @@ fn hide_tooltip_raw(tooltip: &tauri::WebviewWindow) -> Result<(), String> {
 }
 
 /// Pokazuje tooltip w już utworzonym i gotowym oknie `dock-tooltip`.
+/// Żądanie z bufora mogło zostać wyparte przez nowszy `hide`/`show` (także
+/// wywołanie z `dock_popup_ready`) — wtedy no-op.
 fn show_dock_tooltip_now(
     app: &tauri::AppHandle,
     params: PendingTooltip,
 ) -> Result<(), String> {
+    if !tooltip_seq_is_current(params.seq) {
+        return Ok(());
+    }
     let dock = app
         .get_webview_window("dock")
         .ok_or_else(|| "Nie znaleziono okna docka (label 'dock')".to_string())?;
@@ -2208,7 +2245,8 @@ fn show_dock_tooltip_now(
 /// ignoruje kursor, więc nie wywołuje ponownego `mouseenter`/`mouseleave`.
 ///
 /// Okno jest tworzone leniwie; żądanie sprzed gotowości (`dock_popup_ready`)
-/// trafia do bufora (wygrywa ostatnie).
+/// trafia do bufora (wygrywa ostatnie). `seq` numeruje żądania docka —
+/// starsze niż już przyjęte (np. `hide` z wyższym `seq`) są ignorowane.
 #[tauri::command]
 async fn show_dock_tooltip(
     app: tauri::AppHandle,
@@ -2217,13 +2255,18 @@ async fn show_dock_tooltip(
     anchor_y: Option<f64>,
     anchor: Option<dock::TooltipAnchor>,
     width: Option<f64>,
+    seq: u64,
 ) -> Result<(), String> {
+    if !accept_tooltip_seq(seq) {
+        return Ok(());
+    }
     let params = PendingTooltip {
         title,
         anchor_x,
         anchor_y,
         anchor,
         width,
+        seq,
     };
     if is_dock_popup_ready(&app, "dock-tooltip") {
         return show_dock_tooltip_now(&app, params);
@@ -2236,20 +2279,56 @@ async fn show_dock_tooltip(
     Ok(())
 }
 
-/// Wspólna ścieżka ukrycia tooltipa: czyści oczekujące żądanie i chowa okno,
-/// jeśli już istnieje. Brak okna (jeszcze nieutworzony popup) to no-op.
+/// Wymuszone (poza kolejnością docka) ukrycie tooltipa: czyści oczekujące
+/// żądanie, chowa okno, jeśli istnieje i unieważnia żądania `show` będące
+/// w locie (bump `seq`). Brak okna (jeszcze nieutworzony popup) to no-op.
+/// Bump „spala” jeden numer `seq` docka — najwyżej jeden kolejny dymek się nie
+/// pokaże. Wołane z `apply_start_mode(false)`.
 pub(crate) fn close_dock_tooltip(app: &tauri::AppHandle) -> Result<(), String> {
     set_pending_tooltip(None);
+    DOCK_TOOLTIP_SEQ.fetch_add(1, Ordering::SeqCst);
     let Some(tooltip) = app.get_webview_window("dock-tooltip") else {
         return Ok(());
     };
     hide_tooltip_raw(&tooltip)
 }
 
-/// Ukrywa tooltip docka. Brak okna (jeszcze nieutworzony popup) to no-op.
+/// Ukrywa tooltip docka na żądanie z docka (`seq` porządkuje wyścig z
+/// `show_dock_tooltip`: wygrywa nowszy `seq`). Najpierw event
+/// `fl:dock-tooltip-hide` (renderer odtwarza animację znikania), a backend sam
+/// chowa okno po `DOCK_TOOLTIP_FADE_OUT_MS`, o ile w międzyczasie nie przyszło
+/// nowsze żądanie. Brak okna (jeszcze nieutworzony popup) to no-op.
 #[tauri::command]
-fn hide_dock_tooltip(app: tauri::AppHandle) -> Result<(), String> {
-    close_dock_tooltip(&app)
+async fn hide_dock_tooltip(app: tauri::AppHandle, seq: u64) -> Result<(), String> {
+    if !accept_tooltip_seq(seq) {
+        return Ok(());
+    }
+    set_pending_tooltip(None);
+    let Some(tooltip) = app.get_webview_window("dock-tooltip") else {
+        return Ok(());
+    };
+    if let Err(e) = tooltip.emit_to("dock-tooltip", "fl:dock-tooltip-hide", serde_json::json!({})) {
+        log::error!("[dock] Nie udało się wysłać zdarzenia ukrycia tooltipa: {e}");
+    }
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(DOCK_TOOLTIP_FADE_OUT_MS));
+        if !tooltip_seq_is_current(seq) {
+            return;
+        }
+        let app_main = app.clone();
+        if let Err(e) = app.run_on_main_thread(move || {
+            if tooltip_seq_is_current(seq) {
+                if let Some(t) = app_main.get_webview_window("dock-tooltip") {
+                    if let Err(e) = hide_tooltip_raw(&t) {
+                        log::error!("[dock] Nie udało się ukryć tooltipa po fade-out: {e}");
+                    }
+                }
+            }
+        }) {
+            log::warn!("[dock] Nie udało się zlecić ukrycia tooltipa wątkowi głównemu: {e}");
+        }
+    });
+    Ok(())
 }
 
 /// Zapisuje kotwicę menu docka (albo ją czyści) — bez paniki na zatrutym

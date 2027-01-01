@@ -3,6 +3,13 @@
 Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 Każda nowa wersja instalatora = nowy wpis na górze. Wpis piszemy z perspektywy użytkownika, nie commita.
 
+## [0.1.49] — 2027-01-01
+
+### Poprawione
+- **Dymek z nazwą gry na docku już nie wisi na ekranie.** Czasem po zjechaniu kursorem z kafla etykieta zostawała widoczna aż do następnego najechania (zdarzało się zwłaszcza przy pierwszym najechaniu po starcie albo przy szybkim ruchu między kaflami). Teraz każde żądanie pokazania i ukrycia dymka jest numerowane, a okno dymka chowa się zawsze po stronie aplikacji — starsze żądanie nie może już „wskrzesić" dymka ani zgubić polecenia ukrycia.
+- **Ikony na docku nie przeskakują już po uruchomieniu gry.** Dock układa gry alfabetycznie (przypięte zostają na początku, w kolejności ustawionej ręcznie), a nie od ostatnio uruchamianej — start gry nie zmienia już pozycji kafli na taśmie.
+- **Kafelek w bibliotece nie jest już ucinany u góry po najechaniu.** W pierwszym rzędzie siatki kafel unosił się pod krawędź przewijanego obszaru i górna krawędź (z zaokrągleniem i ramką) znikała — teraz nad pierwszym rzędem jest zapas, więc podniesienie widać w całości (dotyczy też obwódki fokusa z klawiatury).
+
 ## [0.1.47] — 2026-12-25
 
 ### Poprawione
